@@ -61,7 +61,7 @@ The server's package is `server`, its library `llx`: the log's targets (`llx::se
   (`queue`) and the provider kit on nothing; providers on `contracts` and the kit. What was a
   primitive and grew into a library of the lab is taken from its repository at a pinned
   revision, never kept as a workspace crate: flowschema (P8), flowdown, the Markdown a model
-  writes read into a tree (L7), and flowdown-widgets, what the components in it come to (L7). A tool knows nothing of the
+  writes read into a tree (L7), flowdown-widgets, what the components in it come to (L7), and flowapi with its Rust target, which make the MCP types from the specification's own `schema.json` at build time, a build dependency of `tools` alone (owner, 2026-12-15, CLI-020): the binary holds the types, not their generator. A tool knows nothing of the
   agent, the models or the other tools; a provider nothing of tools or other providers.
 - **L4** _checked_: only apps compose packages. Nothing depends on an app, but the binary on the
   server and the interface; the server and the interface depend on no app in any section (the
@@ -239,8 +239,13 @@ command is cut.
   changes, deletes or moves. No other tool reads or writes a file for it; a capability is a
   command, or a program the shell has. In an ACP lane, `bash` can also call the editor's
   local stdio MCP programs: the adapter uses the same command gate, sandbox and process cleanup.
-  Only the main lane can reach these servers; the agent core and other commands know no MCP.
-  A plugin's servers (G4) are reached the same way, through the same action, gate and cleanup.
+  The editor's servers may also be reached over Streamable HTTP (MCP 2025-11-25; owner,
+  2026-12-15, CLI-019): llx itself is then on the network, so each listing and each call of their
+  tools asks the gate as an effect beyond any sandbox (B6), and the exchange goes out through a
+  port (`contracts`' `web`) the app implements on the provider kit's client (A7), on named workers
+  the pool owns and joins (R2, R8). Only the main lane can reach these servers; the agent core and
+  other commands know no MCP. A plugin's servers (G4) are reached the same way, through the same
+  action, gate and cleanup.
 - **B2**: what the shell offers is the app's context to say, found on the process's `PATH`
   without running anything: the runtimes a script can be written in
   (`python3`, `node`, `bun`), named only when present. How to change a file well is the tools'
@@ -262,8 +267,14 @@ command is cut.
   (B6).
 - **B6**: a command or a patch that must reach beyond its sandbox says so in its `Effect`
   (`Needs::Open`): the model asks for it (`escalate` on `bash` and a monitor), a patch does for a
-  path inside `.git`. The gate asks the person for it, as for any effect no rule settles; a
-  read-only mode refuses it. A confined command that fails as a sandbox refuses (a write outside
+  path inside `.git`, and every listing or call of an editor's HTTP MCP server does (B1), which
+  only an allow lets through. The gate asks the person for it, as for any effect no rule settles;
+  a read-only mode refuses it. An effect's subject says how a rule reads it (`Subject`): a
+  command part by part, as the shell splits it; a path, or an HTTP MCP server's whole address
+  (its query too) with the operation, as one text never split. What the person reads, and the
+  model, holds no secret of the server's: the address's query folded to `?…`, its header and
+  query values and its session's id taken out of the arguments, and a rule on an address with a
+  query never quoted, in the rules the model reads or in a refusal. A confined command that fails as a sandbox refuses (a write outside
   the workspace, the network) says so in its report, so the model can ask again with `escalate`;
   the model's word never widens the sandbox, it only decides whether the person is asked.
 - **B4**: a changed file is the gate's to allow, as any command is (A1): the summary is the whole
@@ -275,10 +286,11 @@ command is cut.
   says which; the providers render it (L5: the agent knows neither). A read-only verdict refuses
   a patch: a file written cannot be sandboxed.
 - **B7** _checked_: a reply the output limit cut off never runs its last call as it stands: a cut
-  command may be missing its end. A tool that can tell what of a cut call is whole carries out
-  that part and says where it stopped (`Tool::salvage`: `apply_patch` writes every file before
+  command may be missing its end. A tool that can tell what of a cut call is whole makes that
+  part a call of its own, carried out as any call is, its hooks and gate shown what runs (G5),
+  and its result says where it stopped (`Tool::salvage`: `apply_patch` writes every file before
   the one the cut fell in, the one exception to a patch applied whole); any other cut call is
-  answered unrun, with why. Replies are streamed where the host allows it (OpenRouter), so a cut
+  answered unrun, with why, and reaches no hook, as nothing of it is dispatched. Replies are streamed where the host allows it (OpenRouter), so a cut
   call arrives with what was written of it; sent whole, it arrives empty.
 
 - **B8**: (retired with `grep`: a search the model builds from the shell, `llx decide` and its
@@ -327,7 +339,10 @@ cases cite the specification's sections.
   runs the plugin, gated and stopped as the editor's are (R10), each started at its first use.
   A server is the plugin's own program, as its hooks are: in a mode that reaches the workspace it
   runs as it is (the person installed it, so the workspace's sandbox would keep nothing from it),
-  in a read-only mode in the read-only sandbox, its data folder writable in both.
+  in a read-only mode in the read-only sandbox, its data folder writable in both. A server the
+  plugin names by its address (Streamable HTTP) is not its program but the network: each listing
+  and call is asked of the gate as an editor's remote server's is (B6), its address and headers
+  sent as the plugin wrote them.
 - **G5**: hooks reach the agent through a port (`contracts`), never by name (L5, C1): the agent
   calls it before each tool call (before the gate is asked: a hook's allow or deny settles what
   it can), after each call's result and before the model reads it, and when the model answers
