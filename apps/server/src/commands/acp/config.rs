@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use contracts::catalog::Effort;
+use contracts::catalog::{Effort, ModelEntry};
 use serde_json::{Value, json};
 
 use super::rpc::{self, Error};
@@ -111,23 +111,45 @@ impl Settings {
         ])
     }
 
-    /// Each signed-in provider's models, a group each, the current one first.
+    /// Each signed-in provider's models, a group each, the current one first: the catalog's, then
+    /// the hosts that answer (as /model lists them), and the current provider whichever it is, so
+    /// the current value is always one of the options.
     fn models(&self, version: Version) -> Value {
         let key = match version {
             Version::V1 => "group",
             Version::V2 => "groupId",
         };
         let current = &self.choice;
-        let providers = (Provider::all().into_iter())
-            .filter(|p| *p == current.provider || p.signed_in().is_some());
-        let groups: Vec<Value> = providers
+        let providers = listed(current);
+        let ids: Vec<String> = providers.iter().map(|p| p.id().to_string()).collect();
+        // The current value first: it is always one of the options, however it reads.
+        let mut seen = std::collections::HashSet::from([value(current)]);
+        let groups: Vec<Value> = (providers.into_iter())
             .map(|provider| {
                 let mut models = provider.models();
                 if provider == current.provider && !models.iter().any(|m| m.id == current.model()) {
                     models.insert(0, current.selection.model().clone());
                 }
+                // Each value once, in the group of the provider it is read as (the longest that
+                // starts it, as `model` reads it): a host may list a model twice, and `team`'s
+                // model `box/m` reads as host `team/box`'s `m`.
+                let own = provider.id().to_string();
+                let is_current =
+                    |m: &&ModelEntry| provider == current.provider && m.id == current.model();
+                // The current model once, however often its provider lists it.
+                let mut shown = false;
                 let options: Vec<Value> = (models.iter())
-                    .map(|m| json!({"value":format!("{}/{}", provider.id(), m.id),"name":m.name}))
+                    .filter(|m| {
+                        if is_current(m) {
+                            return !std::mem::replace(&mut shown, true);
+                        }
+                        let value = format!("{own}/{}", m.id);
+                        let elsewhere = (ids.iter()).any(|other| {
+                            other.len() > own.len() && value.starts_with(&format!("{other}/"))
+                        });
+                        !elsewhere && seen.insert(value)
+                    })
+                    .map(|m| json!({"value":format!("{own}/{}", m.id),"name":m.name}))
                     .collect();
                 let mut group = json!({"name":provider.name(),"options":options});
                 group[key] = json!(provider.id());
@@ -138,7 +160,29 @@ impl Settings {
         json!(groups)
     }
 
-    /// Set option `id` to `value`; what changed, or why it cannot.
+    /// Whether option `id` offers `value`, exactly as it is written in its options.
+    pub(super) fn offers(&self, id: &str, value: &str) -> bool {
+        let options = self.options(Version::V2);
+        let Some(option) =
+            (options.as_array().into_iter().flatten()).find(|option| option["configId"] == id)
+        else {
+            return false;
+        };
+        (option["options"].as_array().into_iter().flatten())
+            .flat_map(|item| match item["options"].as_array() {
+                Some(group) => group.clone(),
+                None => vec![item.clone()],
+            })
+            .any(|item| item["value"] == value)
+    }
+
+    /// The model and level the session's worker took: what the options say from now.
+    pub(super) fn chosen(&mut self, choice: Choice) {
+        self.choice = choice;
+    }
+
+    /// Set option `id` to `value`; what changed, or why it cannot. A new choice of model or level
+    /// is only said: it is the session's once its worker took it ([`Settings::chosen`]).
     pub(super) fn set(&mut self, id: &str, value: &str) -> rpc::Result<Change> {
         match id {
             MODE => {
@@ -147,16 +191,8 @@ impl Settings {
                 self.cell.set(mode);
                 Ok(Change::Mode)
             }
-            MODEL => {
-                let choice = model(&self.choice, value)?;
-                self.choice = choice.clone();
-                Ok(Change::Choice(choice))
-            }
-            LEVEL => {
-                let choice = level(&self.choice, value)?;
-                self.choice = choice.clone();
-                Ok(Change::Choice(choice))
-            }
+            MODEL => model(&self.choice, value).map(Change::Choice),
+            LEVEL => level(&self.choice, value).map(Change::Choice),
             _ => Err(Error::params(format!("unknown config option {id}"))),
         }
     }
@@ -178,11 +214,41 @@ fn value(choice: &Choice) -> String {
     format!("{}/{}", choice.provider.id(), choice.model())
 }
 
+/// The providers the model option lists: those signed in to, the hosts that answer now (as /model
+/// lists them), and the current one whichever it is.
+fn listed(current: &Choice) -> Vec<Provider> {
+    let mut providers: Vec<Provider> = vec![];
+    for provider in (Provider::all().into_iter())
+        .filter(|p| *p == current.provider || p.signed_in().is_some())
+        .chain(Provider::local(None))
+        .chain([current.provider.clone()])
+    {
+        if !providers.contains(&provider) {
+            providers.push(provider);
+        }
+    }
+    providers
+}
+
 /// The choice for model `value`, its level kept where the model takes it.
 fn model(current: &Choice, value: &str) -> rpc::Result<Choice> {
     let unknown = || Error::params(format!("unknown model {value}"));
-    let (provider, id) = value.split_once('/').ok_or_else(unknown)?;
-    let provider = Provider::named(provider).ok_or_else(unknown)?;
+    // The current value is the current choice's, however it reads. Any other is read as the
+    // option lists it: its provider the longest listed one that starts it (a host's name may hold
+    // a `/`: `team/box/m` is `team/box`'s when both are listed).
+    let (provider, id) = if value == self::value(current) {
+        (current.provider.clone(), current.model())
+    } else {
+        let listed = listed(current);
+        (listed.into_iter())
+            .filter(|provider| value.starts_with(&format!("{}/", provider.id())))
+            .max_by_key(|provider| provider.id().len())
+            .and_then(|provider| {
+                let id = value.get(provider.id().len() + 1..)?;
+                Some((provider, id))
+            })
+            .ok_or_else(unknown)?
+    };
     if provider != current.provider && provider.signed_in().is_none() {
         return Err(Error::params(format!(
             "not signed in to {}",

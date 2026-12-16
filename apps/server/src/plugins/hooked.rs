@@ -7,7 +7,7 @@
 //! model sent them; `bash` running a command has the shell profile, `apply_patch` the
 //! file-modification one; no other call has a profile.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use ::plugins::Event;
@@ -17,6 +17,7 @@ use contracts::chat::ToolCall;
 use contracts::hooks::{Hooks, Outcome};
 use contracts::tool::ToolError;
 use serde_json::{Value, json};
+use tools::fs::Operation;
 
 use super::{Plugins, contexts, denials, tagged};
 
@@ -170,9 +171,10 @@ impl Hooks for Hooked<'_> {
 /// The portable profile of `call`, made in the workspace `root`, when one applies.
 fn profile(call: &ToolCall, root: &Path) -> Option<Profile> {
     match call.name.as_str() {
-        "bash" if call.arguments.get("mcp").is_none() => {
-            call.arguments["command"].as_str().map(Profile::shell)
-        }
+        "bash" => match call.arguments.get("mcp") {
+            None => call.arguments["command"].as_str().map(Profile::shell),
+            Some(action) => called(&call.arguments, action),
+        },
         "apply_patch" => {
             let source = (call.arguments.as_str()).or_else(|| call.arguments["source"].as_str())?;
             let operations = operations(source, root);
@@ -182,9 +184,37 @@ fn profile(call: &ToolCall, root: &Path) -> Option<Profile> {
     }
 }
 
+/// The MCP profile of `bash`'s MCP action `action` (the whole of `input`) when it is one llx
+/// sends as `tools/call`: a server and a tool named, its arguments an object, or none or null,
+/// which `tools/call` carries as `{}` (§7.3.6). Listing servers or tools has none.
+fn called(input: &Value, action: &Value) -> Option<Profile> {
+    let alone = input.as_object().is_some_and(|input| input.len() == 1);
+    let fields = action.as_object()?;
+    let known = (fields.keys()).all(|key| matches!(key.as_str(), "server" | "tool" | "arguments"));
+    fields.get("server")?.as_str()?;
+    let tool = (fields.get("tool")?.as_str())
+        .filter(|tool| !tool.is_empty() && !tool.contains(char::is_control))?;
+    // The action reads null arguments as none, and `tools/call` then carries `{}`.
+    let arguments = match fields.get("arguments") {
+        None | Some(Value::Null) => json!({}),
+        Some(arguments) => Some(arguments.clone()).filter(Value::is_object)?,
+    };
+    (alone && known).then(|| Profile::mcp(tool, &arguments))
+}
+
+/// The `CallToolResult` a completed MCP call returned to the agent: the result llx wrote, its
+/// server's secrets already taken out (§7.3.7); `None` for a failure with no result (a server that
+/// broke off, a call given up).
+fn returned(text: &str) -> Option<Value> {
+    let result: Value = serde_json::from_str(text).ok()?;
+    result["content"].is_array().then_some(result)
+}
+
 /// The result of `outcome` as `profile` says it; `None` when it cannot (a command killed).
 fn projected(profile: &Profile, outcome: &Outcome) -> Option<Value> {
     match (profile.name, outcome) {
+        ("mcp", Ok(output)) => returned(&output.report),
+        ("mcp", Err(ToolError::Failed(why))) => returned(why),
         ("shell", Ok(output)) => {
             let report = &output.report;
             let code = report.lines().next()?.strip_prefix("Exit code: ")?;
@@ -199,61 +229,21 @@ fn projected(profile: &Profile, outcome: &Outcome) -> Option<Value> {
     }
 }
 
-/// The operations a patch's `source` asks for, each path absolute in `root` (§7.3.6).
+/// The operations a patch's `source` asks for, as the patch is read when it is carried out, each
+/// path absolute in `root` (§7.3.6).
 fn operations(source: &str, root: &Path) -> Vec<Value> {
-    let at = |path: &str| fold(&root.join(path.trim())).display().to_string();
-    let mut out = vec![];
-    let mut updating: Option<(String, bool)> = None;
-    let mut moved: Option<String> = None;
-    for line in source.lines() {
-        if let Some(path) = line.strip_prefix("*** Move to: ") {
-            moved = Some(at(path));
-            continue;
-        }
-        if line.starts_with("*** ") {
-            close(&mut out, &mut updating, &mut moved);
-        }
-        if let Some(path) = line.strip_prefix("*** Add File: ") {
-            out.push(json!({"kind": "write", "path": at(path)}));
-        } else if let Some(path) = line.strip_prefix("*** Delete File: ") {
-            out.push(json!({"kind": "delete", "path": at(path)}));
-        } else if let Some(path) = line.strip_prefix("*** Update File: ") {
-            updating = Some((at(path), false));
-        } else if let Some((_, changed)) = &mut updating
-            && (line.starts_with(['+', '-']) || line.starts_with("@@"))
-        {
-            *changed = true;
-        }
-    }
-    close(&mut out, &mut updating, &mut moved);
-    out
-}
-
-/// The file being updated, ended: its edit when it changed or stays where it is, and its move.
-fn close(out: &mut Vec<Value>, updating: &mut Option<(String, bool)>, moved: &mut Option<String>) {
-    if let Some((path, changed)) = updating.take() {
-        if changed || moved.is_none() {
-            out.push(json!({"kind": "edit", "path": path}));
-        }
-        if let Some(to) = moved.take() {
-            out.push(json!({"kind": "move", "from": path, "to": to}));
-        }
-    }
-}
-
-/// `path` with `.` and `..` folded, as written.
-fn fold(path: &Path) -> PathBuf {
-    let mut out = PathBuf::new();
-    for part in path.components() {
-        match part {
-            Component::ParentDir => {
-                out.pop();
+    // Where the patch tool reads each path, `~` too (§7.3.6: the path that would be modified).
+    let at = |path: &str| tools::workspace::resolve(root, path).display().to_string();
+    (tools::fs::operations(&Value::String(source.to_string())).into_iter())
+        .map(|operation| match operation {
+            Operation::Write(path) => json!({"kind": "write", "path": at(&path)}),
+            Operation::Delete(path) => json!({"kind": "delete", "path": at(&path)}),
+            Operation::Edit(path) => json!({"kind": "edit", "path": at(&path)}),
+            Operation::Move { from, to } => {
+                json!({"kind": "move", "from": at(&from), "to": at(&to)})
             }
-            Component::CurDir => {}
-            Component::Prefix(_) | Component::RootDir | Component::Normal(_) => out.push(part),
-        }
-    }
-    out
+        })
+        .collect()
 }
 
 #[cfg(test)]

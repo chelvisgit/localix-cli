@@ -129,7 +129,9 @@ or a terminal sign-in) or once with `llx` → `/login`. A v2 client can also rea
 (`auth/status`) and route a provider through its own address and key (`providers/set`), which is
 how a client on another device signs llx in. The thread switches the mode, model and
 reasoning level, offers `/init`, `/diff`, `/status`, `/usage` and `/mode`, and shows the agents
-llx starts as child sessions. No daemon or editor-specific build is needed.
+llx starts as child sessions. The editor's MCP servers, local (stdio) or remote (Streamable
+HTTP), are reached through `bash`'s `mcp` action; each use of a remote one asks for network
+access as any command that needs it does. No daemon or editor-specific build is needed.
 
 - **Zed:** add a custom external agent and set its command to the path to `llx`, arguments `acp`.
 - **VS Code:** in Localix Code for VS Code, open Manage Agents and add `llx acp` under Add by command.
@@ -153,14 +155,19 @@ llx exec --plugin-dir ./lint-policy "Fix the failing test"
 - **Skills** add no tool: the model is told each one's name, description and where its
   `SKILL.md` is, and reads it with `bash` when a task matches. Each is also a command:
   `/summarize the March report` in a session or an editor asks for that skill by name.
-- **MCP servers** (stdio) are reached through `bash`'s `mcp` action, in a session, `exec` and
-  `llx acp` alike; each starts at its first use, in its plugin's folder, with its `env` and
-  `PLUGIN_ROOT` and `PLUGIN_DATA` set. When two plugins name a server alike, the later one's is
-  `<plugin>:<name>`.
-- **Hooks** run as the specification defines them: `SessionStart`, `UserPromptSubmit` (a `deny`
-  makes no request), `PreToolUse` before every call, before you are asked (`deny` refuses it,
+- **MCP servers**, local (`stdio`) and remote (`streamable-http`), are reached through `bash`'s
+  `mcp` action, in a session, `exec` and `llx acp` alike. A local one starts at its first use, in
+  its plugin's folder, with its `env` and `PLUGIN_ROOT` and `PLUGIN_DATA` set. A remote one gets
+  its fixed `headers` as written (llx's own MCP headers win over one of the same name), and each
+  use asks for network access as an editor's server does; its address must be HTTPS unless it is
+  `localhost` or a loopback IP. The legacy HTTP+SSE transport (`sse`) is skipped. When two plugins name a server alike, the later one's is
+  `<plugin>:<name>`. A server's error reaches the model as the server wrote it; a call you stop
+  is cancelled on the server, and a session's end gives each server time to exit.
+- **Hooks** run as the specification defines them: `SessionStart`, `UserPromptSubmit` for each
+  prompt and each message sent to a running task (a `deny` makes no request), `PreToolUse` before every call, before you are asked (`deny` refuses it,
   `allow` answers the question, never a `--deny` rule or the sandbox), `PostToolUse` after each
-  result, and `Stop` (a `continue` is one more turn).
+  result, and `Stop` (a `continue` is one more turn). A shell command, a file change and an MCP
+  tool call carry the specification's portable profile, so one hook works across agents.
 
 What does not conform is skipped and reported on stderr and in the log, and the rest loads.
 

@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 
 pub use check::{Check, Definition, HANDLER, HOOKS, MANIFEST, MCP, SERVER};
 pub use hooks::{Event, Handler};
-pub use mcp::Server;
+pub use mcp::{Server, Transport};
 pub use place::Program;
 pub use skills::Skill;
 
@@ -105,25 +105,39 @@ fn one(
     let name = match manifest::read(&root, check, &mut notes) {
         Ok(name) => name,
         Err(why) => {
+            // What the manifest had beside the violation is said too (§5.2).
+            for note in notes {
+                report(&root, note);
+            }
             report(&root, format!("not loaded: {why}"));
             return None;
         }
     };
     let data = data_home.join(instance(&name, &root));
-    if let Err(error) = std::fs::create_dir_all(&data) {
-        report(
-            &root,
-            format!("not loaded: its data folder cannot be made: {error}"),
-        );
-        return None;
-    }
+    // Its stdio servers and hooks are given the data folder (§9.1): without one they are not
+    // loaded, while its skills and remote servers, which run nothing, are (§11.3).
+    let made = std::fs::create_dir_all(&data);
     let data = std::fs::canonicalize(&data).unwrap_or(data);
     let mut say = |what: String| notes.push(what);
     let skills = skills::read(&root, &mut |path: &Path, what: String| {
         report(path, what);
     });
-    let servers = mcp::read(&root, &data, check, &mut say);
-    let handlers = hooks::read(&root, &data, check, &mut say);
+    let (servers, handlers) = match made {
+        Ok(()) => (
+            mcp::read(&root, &data, check, &mut say),
+            hooks::read(&root, &data, check, &mut say),
+        ),
+        Err(error) => {
+            say(format!(
+                "its stdio MCP servers and hooks are not loaded: its data folder cannot be made: {error}"
+            ));
+            // A remote server runs nothing of the plugin's: it needs no data folder.
+            let remote = (mcp::read(&root, &data, check, &mut say).into_iter())
+                .filter(|server| matches!(server.transport, Transport::Http { .. }))
+                .collect();
+            (remote, vec![])
+        }
+    };
     for note in notes {
         report(&root, note);
     }

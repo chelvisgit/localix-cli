@@ -326,11 +326,31 @@ fn core_7_3_6_an_mcp_call_is_never_given_the_shell_profile() {
     let inputs = pre.inputs();
     assert_eq!(inputs.len(), 2);
     assert!(inputs[0].get("tool_profile").is_none(), "{}", inputs[0]);
-    if let Some(profile) = inputs[1].get("tool_profile") {
-        let expected = json!({"name": "mcp",
-            "input": {"name": "lookup", "arguments": {"q": "weather"}}});
-        assert_eq!(*profile, expected);
-    }
+    let expected = json!({"name": "mcp",
+        "input": {"name": "lookup", "arguments": {"q": "weather"}}});
+    assert_eq!(inputs[1]["tool_profile"], expected, "{}", inputs[1]);
+}
+
+#[test]
+fn core_7_3_6_an_mcp_call_without_arguments_profiles_them_empty() {
+    // §7.3.6, MCP tool profile: "when the request omits `arguments`, the profile value MUST be an
+    // empty object"; the native name and input stay as they are.
+    let lab = Lab::new();
+    let plugin = lab.plugin("probe");
+    let pre = lab.handler("pre");
+    plugin.on(&[("PreToolUse", &pre, &Says::nothing())]);
+    let server = lab.server("weather");
+    plugin.servers(&[("weather", &server)]);
+    let call = json!({"mcp": {"server": "weather", "tool": "lookup"}});
+    let model = Model::start(vec![
+        Reply::call("bash", call.clone()),
+        Reply::done("Done."),
+    ]);
+    ok(&lab.exec(&model, &[&plugin], &["-y"], "go"));
+    let inputs = pre.inputs();
+    assert_eq!(inputs[0]["tool_input"], call);
+    let expected = json!({"name": "mcp", "input": {"name": "lookup", "arguments": {}}});
+    assert_eq!(inputs[0]["tool_profile"], expected, "{}", inputs[0]);
 }
 
 #[test]
@@ -359,4 +379,132 @@ fn core_7_3_6_it_settles_the_call_before_the_client_is_asked() {
     assert_eq!(denied.permissions, 0, "deny asked the client");
     assert!(lab.work.join("acp-allowed.txt").exists());
     assert!(!lab.work.join("acp-denied.txt").exists());
+}
+
+#[test]
+fn core_7_3_6_a_cut_call_is_hooked_as_it_is_carried_out() {
+    // §7.3.6: "The client MUST emit `PreToolUse` after applying any client-side transformation
+    // that changes the pending call's name or input ... so that handlers receive the call that
+    // would be dispatched. If the call changes after a handler returned `allow`, that `allow`
+    // describes a different call"; §7.3.7: the input the call ran with. Host choice (B7): a patch
+    // the output limit cut off is carried out as the patch of its whole sections.
+    let lab = Lab::new();
+    let plugin = lab.plugin("probe");
+    let (pre, post) = (lab.handler("pre"), lab.handler("post"));
+    plugin.on(&[
+        ("PreToolUse", &pre, &Says::nothing()),
+        ("PostToolUse", &post, &Says::nothing()),
+    ]);
+    let written = r#"{"source": "*** Begin Patch\n*** Add File: first.md\n+one\n*** Add File: second.md\n+tw"#;
+    let model = Model::start(vec![
+        Reply::cut("apply_patch", written),
+        Reply::done("Done."),
+    ]);
+    ok(&lab.exec(&model, &[&plugin], &["-y"], "go"));
+    assert!(lab.work.join("first.md").exists());
+    assert!(!lab.work.join("second.md").exists());
+    let (pres, posts) = (pre.inputs(), post.inputs());
+    assert_eq!((pres.len(), posts.len()), (1, 1), "{pres:?} {posts:?}");
+    let input = pres[0]["tool_input"].to_string();
+    assert!(input.contains("first.md"), "{input}");
+    assert!(
+        !input.contains("second.md"),
+        "the hook was shown what never ran: {input}"
+    );
+    let operations = &pres[0]["tool_profile"]["input"]["operations"];
+    assert_eq!(operations.as_array().map(Vec::len), Some(1), "{operations}");
+    assert_eq!(posts[0]["tool_input"], pres[0]["tool_input"]);
+}
+
+#[test]
+fn core_7_3_6_a_cut_call_nothing_of_which_runs_reaches_no_hook() {
+    // §7.3.6-7: the hooks see a call that would be dispatched and a completed result; a command
+    // the output limit cut off is never run (B7), so neither event runs for it.
+    let lab = Lab::new();
+    let plugin = lab.plugin("probe");
+    let (pre, post) = (lab.handler("pre"), lab.handler("post"));
+    plugin.on(&[
+        ("PreToolUse", &pre, &Says::nothing()),
+        ("PostToolUse", &post, &Says::nothing()),
+    ]);
+    let written = r#"{"command": "touch made && rm -r buil"#;
+    let model = Model::start(vec![Reply::cut("bash", written), Reply::done("Done.")]);
+    ok(&lab.exec(&model, &[&plugin], &["-y"], "go"));
+    assert!(!lab.work.join("made").exists());
+    assert!(said(&model, 1).contains("cut off"), "{}", said(&model, 1));
+    assert_eq!((pre.inputs().len(), post.inputs().len()), (0, 0));
+}
+
+#[test]
+fn core_7_3_6_an_mcp_call_with_null_arguments_is_profiled_as_sent() {
+    // §7.3.6, MCP tool profile: a call llx would send as `tools/call` has the profile; null
+    // arguments are sent as none, so the profile's are `{}` and a hook sees the call it allows.
+    let lab = Lab::new();
+    let plugin = lab.plugin("probe");
+    let pre = lab.handler("pre");
+    plugin.on(&[("PreToolUse", &pre, &Says::nothing())]);
+    let server = lab.server("weather");
+    plugin.servers(&[("weather", &server)]);
+    let call = json!({"mcp": {"server": "weather", "tool": "lookup", "arguments": null}});
+    let model = Model::start(vec![Reply::call("bash", call), Reply::done("Done.")]);
+    ok(&lab.exec(&model, &[&plugin], &["-y"], "go"));
+    assert!(
+        said(&model, 1).contains(&server.reply()),
+        "{}",
+        said(&model, 1)
+    );
+    let expected = json!({"name": "mcp", "input": {"name": "lookup", "arguments": {}}});
+    assert_eq!(
+        pre.inputs()[0]["tool_profile"],
+        expected,
+        "{}",
+        pre.inputs()[0]
+    );
+}
+
+#[test]
+fn core_7_3_6_the_file_profile_names_every_file_the_patch_changes() {
+    // §7.3.6, file.modify: the profile's `operations` are the file modifications the call
+    // requests, all of them. The patch reads a header with spaces before it as a header, so the
+    // profile does too: a hook sees every file the patch writes.
+    let lab = Lab::new();
+    let plugin = lab.plugin("probe");
+    let pre = lab.handler("pre");
+    plugin.on(&[("PreToolUse", &pre, &Says::nothing())]);
+    let patch = "*** Begin Patch\n*** Add File: plain.md\n+a\n  *** Add File: indented.md\n+b\n*** End Patch";
+    let model = Model::start(vec![
+        Reply::call("apply_patch", json!(patch)),
+        Reply::done("Done."),
+    ]);
+    ok(&lab.exec(&model, &[&plugin], &["-y"], "go"));
+    assert!(lab.work.join("indented.md").exists(), "the patch wrote it");
+    let operations = pre.inputs()[0]["tool_profile"]["input"]["operations"].clone();
+    let paths: Vec<String> = (operations.as_array().unwrap().iter())
+        .map(|op| op["path"].as_str().unwrap_or_default().to_string())
+        .collect();
+    assert_eq!(paths.len(), 2, "{operations}");
+    assert!(paths[1].ends_with("indented.md"), "{operations}");
+}
+
+#[test]
+fn core_7_3_6_the_file_profile_reads_a_home_path_as_the_patch_does() {
+    // §7.3.6, file.modify: each operation's path is "the absolute path of the file" the call
+    // modifies; the patch reads `~/` as the home directory, so the profile does too.
+    let lab = Lab::new();
+    let plugin = lab.plugin("probe");
+    let pre = lab.handler("pre");
+    plugin.on(&[("PreToolUse", &pre, &Says::nothing())]);
+    let patch = "*** Begin Patch\n*** Add File: ~/homed.md\n+a\n*** End Patch";
+    let model = Model::start(vec![
+        Reply::call("apply_patch", json!(patch)),
+        Reply::done("Done."),
+    ]);
+    ok(&lab.exec(&model, &[&plugin], &["-y"], "go"));
+    let operations = pre.inputs()[0]["tool_profile"]["input"]["operations"].clone();
+    let path = operations[0]["path"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(!path.contains('~'), "{operations}");
+    assert!(path.ends_with("/homed.md"), "{operations}");
 }

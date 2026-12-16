@@ -16,6 +16,10 @@ use super::{Connection, Served, commands};
 struct SetOption {
     session_id: String,
     config_id: String,
+    /// The value's type: v2's `"id"` for a select (required), v1's none for one; `"boolean"` for
+    /// a boolean option, which llx has none of. Read as it is written, whatever it is.
+    #[serde(rename = "type")]
+    kind: Option<Value>,
     value: Value,
 }
 
@@ -57,6 +61,19 @@ impl Connection {
             .and_then(|session| self.lanes.get(session))
             .map(|lane| lane.settings.options(version));
         let result = rpc::params::<SetOption>(params).and_then(|set| {
+            // Every option llx offers is a select (v2 session-config-options: another `type`,
+            // or one that does not match, is refused and changes nothing). v1's schema reads a
+            // missing `type`, or one it does not know with a string, as a value's id.
+            let kind = set.kind.as_ref().and_then(Value::as_str);
+            let select = match version {
+                Version::V1 => kind != Some("boolean"),
+                Version::V2 => kind == Some("id"),
+            };
+            if !select {
+                return Err(Error::params(
+                    "the value's type is not its option's: a select's",
+                ));
+            }
             let value = (set.value.as_str())
                 .ok_or_else(|| Error::params("value must be one of the option's values"))?;
             self.change(&set.session_id, &set.config_id, value)
@@ -101,9 +118,16 @@ impl Connection {
 
     fn change(&mut self, session: &str, option: &str, value: &str) -> rpc::Result<Change> {
         let lane = (self.lanes.get_mut(session)).ok_or_else(|| Error::missing(session))?;
+        // A value is one the option offers, exactly as offered (v2 session-config-options).
+        if !lane.settings.offers(option, value) {
+            let why = format!("{value:?} is not one of the values the option {option} offers");
+            return Err(Error::params(why));
+        }
         let change = lane.settings.set(option, value)?;
+        // The session's choice changes only once its worker took it: a refusal changes nothing.
         if let Change::Choice(choice) = &change {
             lane.choose(choice.clone()).map_err(Error::internal)?;
+            lane.settings.chosen(choice.clone());
         }
         lane.settings.told();
         Ok(change)

@@ -15,6 +15,7 @@ mod providers;
 mod requests;
 mod rpc;
 mod session;
+mod signing;
 mod transport;
 mod turn;
 mod wire;
@@ -62,6 +63,7 @@ pub(super) fn run(options: RunOptions) -> Result<i32, Failure> {
         pending: HashMap::new(),
         children: BTreeMap::new(),
         told: None,
+        signing: vec![],
     }
     .serve()?;
     Ok(crate::exit::OK)
@@ -86,6 +88,9 @@ struct Connection {
     children: children::Children,
     /// The sign-in status this connection was last told (`auth/status`, `auth/status_update`).
     told: Option<Value>,
+    /// The browser sign-ins under way: what answers, cancels and, as the connection goes, ends
+    /// and joins each.
+    signing: Vec<signing::SignIn>,
 }
 
 impl Connection {
@@ -95,7 +100,7 @@ impl Connection {
                 Input::Wire(message) => self.incoming(message)?,
                 Input::Frame(frame) => self.frame(frame)?,
                 Input::LaneEnded(session) => self.lane_ended(&session)?,
-                Input::Signed(id, result) => self.signed(&id, result)?,
+                Input::Signed(number, result) => self.signed(number, result)?,
                 Input::Eof(result) => {
                     return result.map_err(|why| Failure::Environment(format!("ACP input: {why}")));
                 }

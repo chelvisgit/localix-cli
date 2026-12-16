@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use ::plugins::answer::Answer;
 use ::plugins::input::Common;
-use ::plugins::{Event, Plugin};
+use ::plugins::{Event, Plugin, Transport};
 use serde_json::Value;
 
 /// The plugins of the run.
@@ -131,13 +131,7 @@ impl Plugins {
         let mut named = std::collections::HashSet::new();
         let servers: Vec<tools::mcp::Server> = (self.list.iter())
             .flat_map(|plugin| plugin.servers.iter().map(move |server| (plugin, server)))
-            .map(|(plugin, server)| {
-                let command = match &server.program {
-                    ::plugins::Program::Bare(name) => PathBuf::from(name),
-                    ::plugins::Program::At(path) => path.clone(),
-                };
-                let places = [server.cwd.as_path(), &plugin.root, &plugin.data];
-                let (args, env) = (server.args.clone(), server.env.clone());
+            .filter_map(|(plugin, server)| {
                 // A name an earlier plugin's server took is told apart by its plugin's.
                 let name = (1..)
                     .map(|nth| match nth {
@@ -147,7 +141,7 @@ impl Plugins {
                     })
                     .find(|name| named.insert(name.clone()))
                     .unwrap_or_else(|| server.key.clone());
-                tools::mcp::Server::plugin(&name, &command, args, env, places)
+                reached(plugin, &name, &server.transport)
             })
             .collect();
         (!servers.is_empty()).then(|| tools::mcp::Pool::of_plugins(servers))
@@ -183,23 +177,27 @@ impl Plugins {
         session: &str,
         cwd: &str,
         prompt: &str,
-        opens: bool,
+        opening: Opening,
         stop: &(dyn Fn() -> bool + Sync),
     ) -> Taken {
         let common = Common { session, cwd };
-        let mut added = vec![];
-        if opens && self.hooks(Event::SessionStart) {
-            added.extend(contexts(self.run(
-                Event::SessionStart,
-                &common.session_start(),
-                stop,
-            )));
-        }
+        let mut added = match opening {
+            Opening::Waiting(started) => started,
+            Opening::New if self.hooks(Event::SessionStart) => {
+                contexts(self.run(Event::SessionStart, &common.session_start(), stop))
+            }
+            Opening::New | Opening::Open => vec![],
+        };
         if self.hooks(Event::UserPromptSubmit) {
             let answers = self.run(Event::UserPromptSubmit, &common.prompt(prompt), stop);
             let refused = denials(&answers);
             if !refused.is_empty() {
-                return Taken::Refused(refused.join(" "));
+                // The session's first model request is still to come: the start's context waits
+                // for it (§7.3.4), the refused prompt's never reaches it (§7.3.5).
+                return Taken::Refused {
+                    reason: refused.join(" "),
+                    started: added,
+                };
             }
             added.extend(contexts(answers));
         }
@@ -207,12 +205,27 @@ impl Plugins {
     }
 }
 
+/// Where a session's `SessionStart` stands (§7.3.4): it runs once, before the session's first
+/// model request, whose context holds what it added.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Opening {
+    /// Not run: a new session's first prompt runs it.
+    New,
+    /// Run, its first prompt refused: what it added waits for the first prompt taken.
+    Waiting(Vec<String>),
+    /// Its first request made, or a session resumed: it never runs.
+    Open,
+}
+
 /// What a prompt's hooks came to.
 pub(crate) enum Taken {
     /// What they add for the model: nothing, or a block for the end of the goal.
     Added(String),
-    /// A handler refused it, and why.
-    Refused(String),
+    /// A handler refused it, and why; what the session's start added, which waits.
+    Refused {
+        reason: String,
+        started: Vec<String>,
+    },
 }
 
 /// The contexts `answers` give, in order.
@@ -253,6 +266,43 @@ fn tagged(contexts: &[String]) -> String {
 }
 
 /// The plugins of the settings and of `dirs`, read and checked; each problem logged.
+/// The MCP client's server for a plugin's server reached by `transport`, named `name` (G4): a
+/// stdio one runs in its folder with the plugin's two folders; a remote one is gated at each use,
+/// as an editor's is (B6). One the client cannot take is logged and left out: the plugin's
+/// package checked its address and headers, so none is expected.
+fn reached(plugin: &Plugin, name: &str, transport: &Transport) -> Option<tools::mcp::Server> {
+    match transport {
+        Transport::Stdio {
+            program,
+            args,
+            env,
+            cwd,
+        } => {
+            let command = match program {
+                ::plugins::Program::Bare(name) => PathBuf::from(name),
+                ::plugins::Program::At(path) => path.clone(),
+            };
+            let places = [cwd.as_path(), &plugin.root, &plugin.data];
+            let server =
+                tools::mcp::Server::plugin(name, &command, args.clone(), env.clone(), places);
+            Some(server)
+        }
+        Transport::Http { url, headers } => {
+            let places = [plugin.root.as_path(), plugin.data.as_path()];
+            match tools::mcp::Server::remote(name, url, headers.clone(), places) {
+                Ok(server) => Some(server),
+                Err(why) => {
+                    log::warn!(
+                        "the MCP server {name} of plugin {} is left out: {why}",
+                        plugin.name
+                    );
+                    None
+                }
+            }
+        }
+    }
+}
+
 fn load(dirs: &[PathBuf]) -> Plugins {
     let settings = crate::choice::settings_path();
     let mut all = settings.as_deref().map(from_settings).unwrap_or_default();
