@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.11.1
+
 - **`session/options` as the specification says.** An initial value a session cannot take is
   left out and the session opens, rather than refusing it; an option given twice, or a value type
   llx does not know, is refused (`-32602`). `session/resume` takes initial values too, and the
