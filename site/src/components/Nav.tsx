@@ -1,6 +1,5 @@
 import { GitHubIcon } from './GitHubIcon';
-import { Coffee } from './icons';
-import { DOCS, GITHUB, SUPPORT } from '../links';
+import { DOCS, GITHUB } from '../links';
 import './Nav.css';
 
 /** The bar over every page. On the landing the wordmark scrolls to the top; on a docs page it goes
@@ -18,9 +17,6 @@ export function Nav({ at = 'home' }: { at?: 'home' | 'docs' | 'elsewhere' }) {
         <nav className="nav-links" aria-label="Site">
           <a className="nav-link" href={DOCS} aria-current={at === 'docs' ? 'true' : undefined}>
             Docs
-          </a>
-          <a className="nav-support" href={SUPPORT.href} aria-label={SUPPORT.label} title={SUPPORT.label}>
-            <Coffee size={18} />
           </a>
           <a className="gh" href={GITHUB} aria-label="llx on GitHub" title="GitHub">
             <GitHubIcon size={20} />

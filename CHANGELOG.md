@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Claude Code plugin and packaging tightened.** Narrowed `skills/llx/SKILL.md` `allowed-tools`
+  to local diagnostic checks (`--help`, `doctor`, `decide --check`) so calls that send code or
+  text to a model (`llx exec`, `llx decide`) go through Claude Code's normal permission prompt.
+  Updated `SKILL.md`, `.claude-plugin/marketplace.json`, `README.md`, `docs/agents.md`, and the
+  site to remove the single-run task benchmark, disclose `~typesafe/jev-latest` on OpenRouter and
+  the Linux read-only command sandbox, and lead with the Claude Code plugin workflow.
+
 ## 0.11.1
 
 - **`session/options` as the specification says.** An initial value a session cannot take is

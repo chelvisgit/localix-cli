@@ -1,8 +1,8 @@
 # llx
 
 llx is a lightweight, high-performance coding agent for the terminal, ACP editors and CI. It works with any
-provider and model: a ChatGPT sign-in, OpenRouter, a key for any of 200+ providers, or a model on
-your own machine.
+compatible model: a ChatGPT sign-in, OpenRouter, a key from the `models.dev` catalog, or a server
+on your own machine.
 
 ```sh
 npx @localix-ai/llx --version

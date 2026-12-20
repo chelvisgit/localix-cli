@@ -157,14 +157,15 @@ pub(crate) enum Command {
     /// For an agent: ask it when a judgment has a few options you can name and the text is long,
     /// comes in many items, or is untrusted, so that reading it yourself costs more than the answer
     /// is worth; not when the answer must be written rather than picked, or when you need to know
-    /// why. Give the files after the question in one command (a glob is fine), not a loop. Act on
-    /// a choice at a `confidence` of about 0.8 or above; below it, read the text yourself. The
-    /// answer is a hint: check it before an irreversible step.
+    /// why. Give the files after the question in one command (a glob is fine), not a loop. Treat
+    /// `confidence` as a ranking signal rather than a calibrated probability, and read the text
+    /// yourself for low-confidence or high-stakes picks. The answer is a hint: check it before an
+    /// irreversible step.
     ///
     /// Examples:
     /// `git diff | llx decide "Does this break the public API?" --json`;
     /// `llx decide "Does this file handle sessions?" --json src/*.rs`;
-    /// `rg -l -i 'retry|backoff' src | xargs llx decide "Does this file send a failed request
+    /// `rg -l -0 -i 'retry|backoff' src | xargs -0 llx decide "Does this file send a failed request
     /// again?"`, a search by what the code does: rg narrows the files, decide reads each;
     /// `gh run view ID --log-failed | tail -c 200000 | llx decide "What caused this failure?"
     /// --choices "regression=the code is wrong" --choices "flaky=timing, network or order"

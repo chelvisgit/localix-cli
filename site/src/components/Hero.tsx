@@ -13,10 +13,9 @@ export function Hero() {
           terminal, editor and CI
         </h1>
         <p className="lede">
-          One Rust binary under 4 MB, ready to type in 17 ms with 24 MB at rest, and about 1 MB for each
-          more agent. Run <code>llx</code> in a terminal, connect your editor with <code>llx acp</code>, or
-          review pull and merge requests in CI with <code>llx exec</code>. Use your own model, a provider
-          key or a ChatGPT sign-in.
+          One Rust binary under 4 MB, ready to type in 17 ms with 24 MB at rest. Run <code>llx</code> in
+          your terminal, in Zed or VS Code over ACP, or in CI to review pull and merge requests, with
+          your choice of model.
         </p>
         <InstallCommand tabs={INSTALL} />
         <p className="hero-under">

@@ -1,14 +1,26 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "llx",
-  "description": "llx, a lightweight, high-performance coding agent for your terminal, editor and CI, on any model",
+  "description": "Delegate bulk reading and side tasks from Claude Code to llx on another model or local server, and run fast choices with llx decide",
   "owner": {
-    "name": "rsaryev"
+    "name": "Localix Lab",
+    "url": "https://localix.ai"
   },
   "plugins": [
     {
       "name": "llx",
-      "description": "llx in your agent: a coding agent and one-task runs for scripts and CI, helpers on any model, and fast decisions (llx decide), with rg a search of the code by what it does",
+      "description": "Offload bulk reading and side tasks to cheaper models from the models.dev catalog or a local server (llx exec), and run fast yes/no or multi-choice judgments over files and logs (llx decide)",
+      "homepage": "https://cli.localix.ai",
+      "repository": "https://github.com/localixai/localix-cli",
+      "license": "MIT",
+      "keywords": [
+        "claude-code",
+        "context",
+        "tokens",
+        "delegate",
+        "subagent",
+        "cheaper-model"
+      ],
       "source": "./",
       "strict": false,
       "skills": [

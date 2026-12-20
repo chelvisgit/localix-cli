@@ -22,29 +22,11 @@ export type Card = { tag: string; title: string; text: string; panel: Block[]; l
 const shell = (text: string): Block => ({ lang: 'shell', text });
 const out = (text: string, tone: Tone = 'hi'): Block => ({ out: text, tone });
 
-/** The benchmark card is benchmark/HISTORY.md's runs of 2026-11-10 02:03 and 02:04; the exit codes
- *  are exit.rs; the cost in the pipeline card is an illustration; the rules card
+/** The exit codes are exit.rs; the cost in the pipeline card is an illustration; the rules card
  *  uses llx's own wording of a refusal (packages/tools/src/lib.rs, apps/server/src/rules.rs), and
- *  the search card is a run of rg into llx decide on this repository. */
+ *  the search card is a run of rg into llx decide on this repository; the weight card is
+ *  benchmark/weight/2026-12-19.json (Apple M5, macOS 26). */
 export const CARDS: Card[] = [
-  {
-    tag: 'Measured',
-    title: 'Measured beside Claude Code',
-    text: 'The same task, model and key, started in the same minute, scored by tests written in advance. On the larger task llx finished in 60% of the time for a ninth of the cost; on the small one the two are even. One run of each, with every log in the repository.',
-    link: { href: `${GITHUB}/tree/main/benchmark`, label: 'The benchmark and every run' },
-    panel: [
-      out('Claude Haiku 5.5 · the same key, the same minute', 'dim'),
-      {
-        grid: [
-          [['dim', 'evalkit'], ['hi', 'llx'], ['ok', '238/238'], ['hi', '286 s'], ['dim', '14 turns'], ['hi', '$0.050']],
-          [['dim', '238 tests'], ['dim', 'Claude Code'], ['ok', '238/238'], ['dim', '478 s'], ['dim', '25 turns'], ['dim', '$0.46']],
-          [['dim', 'shopkit'], ['hi', 'llx'], ['ok', '69/69'], ['hi', '69 s'], ['dim', '5 turns'], ['hi', '$0.012']],
-          [['dim', '69 tests'], ['dim', 'Claude Code'], ['ok', '69/69'], ['dim', '67 s'], ['dim', '4 turns'], ['dim', '$0.011']],
-        ],
-        align: 'llrrrr',
-      },
-    ],
-  },
   {
     tag: 'In CI and scripts',
     title: 'Ends every task with an exit code',
@@ -99,7 +81,7 @@ export const CARDS: Card[] = [
   {
     tag: 'In CI and scripts',
     title: 'Runs under your rules',
-    text: 'A mode is a set of rules and what its commands reach. By default, commands run in the system sandbox, which writes only inside the workspace (never its `.git`; on Linux they only read) and opens no network; what must reach further is asked. Rules come from your command line and settings, never from the repository, and a deny refuses in every mode.',
+    text: 'A mode is a set of rules and what its commands reach. By default, commands run in the system sandbox with no network: on macOS they write only inside the workspace (never its `.git`); on Linux commands only read while file changes go through patches. Rules come from your command line and settings, never from the repository, and a deny refuses in every mode.',
     link: { href: `${DOCS}/modes`, label: 'Modes and trust' },
     panel: [
       {
@@ -143,7 +125,7 @@ export const CARDS: Card[] = [
   {
     tag: 'At your terminal',
     title: 'Five tools, one binary under 4 MB',
-    text: '`bash` reads, searches and runs the checks; `apply_patch` changes files; `ask` puts a question to you; `agents` and `jobs` do the rest. The terminal needs no plugins or extra servers: sign in with `/login`, then give it a task.',
+    text: '`bash` reads, searches and runs the checks; `apply_patch` changes files; `ask` puts a question to you; `agents` and `jobs` do the rest. Sign in with `/login`, then give it a task.',
     link: { href: DOCS, label: 'The docs' },
     panel: [
       {
@@ -160,8 +142,8 @@ export const CARDS: Card[] = [
   },
   {
     tag: 'At your terminal',
-    title: 'Any provider, any model',
-    text: '1,000+ models from 200+ providers, from models.dev\'s catalog, refreshed as it grows. `/login` signs in to any of them: a ChatGPT sign-in, OpenRouter, or a key for the provider you use. `/model` switches among those you are signed in to, the reasoning level with ← →, saved for every run after.',
+    title: 'Models from models.dev + local servers',
+    text: 'Use compatible models from the `models.dev` catalog (ChatGPT sign-in, OpenRouter, or a provider key) or a local server (Ollama, LM Studio, `llama-server`). `/model` switches among those you are signed in to, the reasoning level with ← →, saved for every run after.',
     panel: [
       {
         ui: [
@@ -196,8 +178,8 @@ export const CARDS: Card[] = [
   },
   {
     tag: 'In other agents',
-    title: 'For other agents: decide in about a second',
-    text: 'Claude Code, another agent or a script can call llx from its shell. `llx decide` picks one of the options you give, alone on stdout; `llx exec` hands a task to a helper on any model.',
+    title: 'For other agents: decide quickly',
+    text: 'Claude Code, another agent or a script can call llx from its shell. `llx decide` picks one of the options you give using `~typesafe/jev-latest` on OpenRouter; `llx exec` hands a task to a helper on a compatible `models.dev` or local model.',
     link: { href: AGENTS_DOCS, label: 'llx for other agents' },
     panel: [
       shell('$ git diff | llx decide --choices patch,minor,major \\\n    "Which version bump?"'),
@@ -211,10 +193,10 @@ export const CARDS: Card[] = [
   {
     tag: 'In other agents',
     title: 'A search of the code by what it does',
-    text: '`rg` narrows the files by a few likely words; `llx decide` reads each and keeps those that do the thing, so code that does it under another name is found and a file that only mentions the words is left out. Two primitives, one pipe: the agent builds the search its question needs.',
+    text: '`rg` narrows candidate files by likely words; `llx decide` reads each match and keeps the ones that actually do the thing. Files matching none of the `rg` words are not checked, so widen the pattern when needed.',
     link: { href: AGENTS_DOCS, label: 'In other agents' },
     panel: [
-      shell(`$ rg -l -i 'retry|backoff' src |\n    xargs llx decide "Does this file send a failed HTTP request again?"`),
+      shell(`$ rg -l -0 -i 'retry|backoff' src |\n    xargs -0 llx decide "Does this file send a failed HTTP request again?"`),
       {
         grid: [
           [['ok', 'yes'], ['hi', 'packages/providers/kit/src/retry.rs']],
@@ -227,21 +209,47 @@ export const CARDS: Card[] = [
   },
   {
     tag: 'In other agents',
-    title: 'A skill for any agent',
-    text: 'One skill teaches Claude Code, Codex, Cursor and other agents what llx does and when it pays, with examples to run as they are and each command\'s help as the installed llx prints it. They hand reading to a helper and ask `llx decide` rather than read every file themselves.',
-    link: { href: `${GITHUB}/tree/main/skills/llx`, label: 'The skill' },
+    title: 'A skill and plugin for other agents',
+    text: 'Install the binary first, then add the Claude Code plugin or Agent Skill so another agent can hand reading tasks to a compatible `models.dev` or local model and run `llx decide`. Calls that send code to a model go through the host agent\'s normal permission prompt.',
+    link: { href: AGENTS_DOCS, label: 'Using llx in other agents' },
     panel: [
-      shell('$ npx skills add localixai/localix-cli'),
-      shell('$ llx decide "Bug report or feature request?" \\\n    --choices bug,feature issues/*'),
+      shell('$ /plugin install llx --marketplace localixai/localix-cli'),
+      out('Other agents: npx skills add localixai/localix-cli', 'dim'),
+      out('decide / --reasoning auto (OpenRouter key): ~typesafe/jev-latest', 'dim'),
+    ],
+  },
+  {
+    tag: 'Footprint',
+    title: 'Small enough to stay out of the way',
+    text: 'One Rust binary under 4 MB (2 MB compressed). Measured at rest on Apple M5 (macOS 26), median of ten launches with no model call (Linux numbers not yet measured).',
+    link: { href: `${GITHUB}/tree/main/benchmark/weight`, label: 'Weight benchmark and script' },
+    panel: [
+      out('Apple M5 · macOS 26 · median of 10 launches', 'dim'),
       {
         grid: [
-          [['ok', 'bug'], ['dim', 'issues/01.txt']],
-          [['ok', 'bug'], ['dim', 'issues/02.txt']],
-          [['acc', 'feature'], ['dim', 'issues/05.txt']],
-          [['acc', 'feature'], ['dim', 'issues/06.txt']],
+          [['hi', 'llx 0.10.0'], ['ok', '17 ms'], ['ok', '24 MB'], ['ok', '3.6 MB']],
+          [['dim', 'Codex CLI 0.179.0'], ['dim', '75 ms'], ['dim', '93 MB*'], ['dim', '385 MB']],
+          [['dim', 'Claude Code 2.1.353'], ['dim', '257 ms'], ['dim', '183 MB'], ['dim', '337 MB']],
+          [['dim', 'pi 0.74.0'], ['dim', '419 ms'], ['dim', '201 MB'], ['dim', '140 MB']],
+        ],
+        align: 'lrrr',
+      },
+      out('* Plus app-server daemon (283 MB here).', 'dim'),
+    ],
+  },
+  {
+    tag: 'Limits',
+    title: 'When not to use llx',
+    text: 'Keep expectations honest before installing. Use `rg` for exact matches, your main IDE agent for heavy built-in ecosystems, and `--no-advice` if you want zero OpenRouter routing when a key is set.',
+    link: { href: `${GITHUB}/tree/main/skills/llx`, label: 'The skill' },
+    panel: [
+      {
+        grid: [
+          [['bad', 'Exact name?'], ['dim', 'use rg instead']],
+          [['bad', 'Windows?'], ['dim', 'macOS and Linux only']],
+          [['bad', 'No OpenRouter?'], ['dim', 'decide needs it; --no-advice skips advice']],
         ],
       },
-      out('20 files, one command, none read by Claude: $0.0005', 'dim'),
     ],
   },
 ];

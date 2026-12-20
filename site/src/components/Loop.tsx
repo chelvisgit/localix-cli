@@ -32,7 +32,7 @@ export function Loop() {
     <section ref={root} className="loop wrap" aria-labelledby="loop-title">
       <h2 id="loop-title">One binary, the whole loop</h2>
       <p className="loop-sub">
-        Measured first, then by where it runs: in CI and scripts, at your terminal, inside other agents.
+        In CI and scripts, at your terminal, then footprint, other agents, and honest limits.
       </p>
       <div className="loop-stack">
         {CARDS.map((card, index) => (
