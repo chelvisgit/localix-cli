@@ -116,7 +116,12 @@ impl Connection {
         }
     }
 
-    fn change(&mut self, session: &str, option: &str, value: &str) -> rpc::Result<Change> {
+    pub(super) fn change(
+        &mut self,
+        session: &str,
+        option: &str,
+        value: &str,
+    ) -> rpc::Result<Change> {
         let lane = (self.lanes.get_mut(session)).ok_or_else(|| Error::missing(session))?;
         // A value is one the option offers, exactly as offered (v2 session-config-options).
         if !lane.settings.offers(option, value) {

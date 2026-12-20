@@ -3,6 +3,18 @@
 version = 4
 
 [[package]]
+name = "acp"
+version = "0.10.0"
+dependencies = [
+ "flowapi",
+ "flowapi-rust",
+ "flowschema",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1915,6 +1927,7 @@ dependencies = [
 name = "server"
 version = "0.10.0"
 dependencies = [
+ "acp",
  "agent",
  "anthropic",
  "base64 0.23.1",

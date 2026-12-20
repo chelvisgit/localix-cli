@@ -18,8 +18,11 @@ fn sign_in(stage: Stage) -> (SignIn, loopback::Callback) {
         number: number(),
         id: Some(Value::from(2)),
         stage: Arc::new(Mutex::new(stage)),
-        abandon: callback.abandon(),
-        worker: None,
+        held: Held::Browser {
+            abandon: callback.abandon(),
+            worker: None,
+            linked: false,
+        },
     };
     (held, callback)
 }
@@ -58,7 +61,9 @@ fn a_sign_in_held_as_the_connection_goes_is_cancelled_and_its_thread_joined() {
             let _ = told.send(callback.wait(Duration::from_secs(30)));
         })
         .unwrap();
-    held.worker = Some(worker);
+    if let Held::Browser { worker: slot, .. } = &mut held.held {
+        *slot = Some(worker);
+    }
     let stage = Arc::clone(&held.stage);
     drop(held);
     let ended = heard
@@ -66,4 +71,17 @@ fn a_sign_in_held_as_the_connection_goes_is_cancelled_and_its_thread_joined() {
         .expect("the thread ended before the drop returned");
     assert!(matches!(ended, Some(Err(_))), "{ended:?}");
     assert_eq!(*lock(&stage), Stage::Cancelled);
+}
+
+#[test]
+fn a_key_form_cancelled_while_it_waits_is_cancelled_and_keeps_nothing() {
+    let provider = Provider::named("openai").unwrap();
+    let held = SignIn {
+        number: number(),
+        id: Some(Value::from(3)),
+        stage: Arc::new(Mutex::new(Stage::Waiting)),
+        held: Held::Key(provider),
+    };
+    assert!(held.cancel());
+    assert!(!keeping(&held.stage), "a cancelled form keeps no key");
 }

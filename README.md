@@ -208,8 +208,9 @@ Every key and command: [Using llx](docs/usage.md#in-a-session).
 ## In your editor
 
 Configure your client to run **`llx acp`**. It negotiates ACP v1 or v2 directly and uses the
-editor's workspace and the normal `llx` permissions. Sign in from the editor (ChatGPT, OpenRouter
-or a terminal sign-in) or once with `llx` → `/login`. A v2 client can also read the sign-in status
+editor's workspace and the normal `llx` permissions. Sign in from the editor (ChatGPT or OpenRouter
+in a browser the editor opens, an API key typed into its form, or a terminal sign-in) or once with
+`llx` → `/login`. A v2 client can also read the sign-in status
 (`auth/status`) and route a provider through its own address and key (`providers/set`), which is
 how a client on another device signs llx in. The thread switches the mode, model and
 reasoning level, offers `/init`, `/diff`, `/status`, `/usage` and `/mode`, and shows the agents

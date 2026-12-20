@@ -175,7 +175,9 @@ fn every_build_unwinds_a_panic() {
 /// is not taken again unseen.
 // 27 (CLI-020): the MCP types flowapi prints for the whole schema, included in `tools/src/mcp/spec.rs`
 // under one `expect`, as llx builds a few of them and cannot reword the generator's output.
-const ALLOWED: usize = 27;
+// 28 (CLI-027): the ACP types flowapi prints for the v1 and v2 schemas, included in
+// `packages/acp/src/lib.rs` under one `expect`, for the same reason.
+const ALLOWED: usize = 28;
 
 /// The lints `line` sets aside: an `allow` or `expect` attribute, or one inside a `cfg_attr`
 /// (after its condition, or on a line of its own), but not a method or a function of that name.

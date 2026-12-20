@@ -8,8 +8,12 @@ mod mcp;
 mod mcp_http;
 #[path = "acp/providers.rs"]
 mod providers;
+#[path = "acp/session_options.rs"]
+mod session_options;
 #[path = "acp/settings.rs"]
 mod settings;
+#[path = "acp/sign_in.rs"]
+mod sign_in;
 #[path = "acp/stops.rs"]
 mod stops;
 #[path = "acp/subagents.rs"]

@@ -1,8 +1,8 @@
-//! ACP v2's draft methods for how llx reaches its models: `auth/status` (whether a session can
-//! start, and each account llx holds, by where it comes from and never by its secret),
-//! `auth/status_update` when that changes, and `providers/list`, `providers/set` and
-//! `providers/disable` (where a provider's requests go and with what headers, for this process
-//! alone: `providers::Routing`).
+//! ACP v2's methods for how llx reaches its models: `auth/status` (whether a session can start,
+//! and each account llx holds, by where it comes from and never by its secret) and
+//! `auth/status_update` when that changes, stable since the schema's v2.0.0-beta.8, and the
+//! draft's `providers/list`, `providers/set` and `providers/disable` (where a provider's
+//! requests go and with what headers, for this process alone: `providers::Routing`).
 
 use std::collections::BTreeMap;
 

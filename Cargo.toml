@@ -28,6 +28,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "packages/acp",
     "packages/agent",
     "packages/contracts",
     "packages/plugins",
@@ -152,6 +153,7 @@ allow_attributes_without_reason = "deny"
 allow_attributes = "deny"
 
 [workspace.dependencies]
+acp = { path = "packages/acp" }
 agent = { path = "packages/agent" }
 contracts = { path = "packages/contracts" }
 protocol = { path = "packages/protocol" }

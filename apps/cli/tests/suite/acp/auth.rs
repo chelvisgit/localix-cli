@@ -30,31 +30,45 @@ fn the_sign_in_methods_follow_the_clients_terminal_capability_on_both_versions()
         (
             json!({"protocolVersion":1,"clientCapabilities":{"auth":{"terminal":true}}}),
             "id",
-            3,
+            true,
         ),
-        (json!({"protocolVersion":1}), "id", 2),
+        (json!({"protocolVersion":1}), "id", false),
         (
             json!({"protocolVersion":2,"info":{"name":"t","version":"1"},
                 "capabilities":{"auth":{"terminal":{}}}}),
             "methodId",
-            3,
+            true,
         ),
         (
             json!({"protocolVersion":2,"info":{"name":"t","version":"1"}}),
             "methodId",
-            2,
+            false,
         ),
     ];
-    for (params, key, count) in cases {
+    for (params, key, terminal) in cases {
         let mut agent = Client::start(&home, &model);
         agent.call(1, "initialize", params.clone());
         let result = agent.response(1)["result"].clone();
         let methods = &result["authMethods"];
-        let expected = ["chatgpt", "openrouter", "terminal"][..count].to_vec();
-        assert_eq!(ids(methods, key), expected, "{params}");
-        if count == 3 {
-            assert_eq!(methods[2]["type"], "terminal");
-            assert_eq!(methods[2]["args"], json!(["--login"]));
+        let ids = ids(methods, key);
+        // The browser sign-ins first, a key for each popular provider, the terminal one last.
+        assert_eq!(ids[..2], ["chatgpt", "openrouter"], "{params}");
+        let keys = if terminal {
+            &ids[2..ids.len() - 1]
+        } else {
+            &ids[2..]
+        };
+        assert!(keys.iter().all(|id| id.ends_with(":key")), "{ids:?}");
+        assert!(keys.contains(&"openai:key".to_string()), "{ids:?}");
+        assert_eq!(
+            ids.last().map(String::as_str) == Some("terminal"),
+            terminal,
+            "{ids:?}"
+        );
+        if terminal {
+            let last = &methods[ids.len() - 1];
+            assert_eq!(last["type"], "terminal");
+            assert_eq!(last["args"], json!(["--login"]));
         }
         if params["protocolVersion"] == 1 {
             assert_eq!(result["agentCapabilities"]["auth"]["logout"], json!({}));
@@ -169,7 +183,7 @@ fn a_browser_sign_in_cancelled_ends_with_request_cancelled_and_signs_nothing_in(
 
 /// `PATH` with a directory first whose `open` and `xdg-open` write the address they are given
 /// to `$OPENED` instead of opening a browser.
-fn with_opener(home: &Path) -> String {
+pub(super) fn with_opener(home: &Path) -> String {
     let bin = home.join("bin");
     std::fs::create_dir_all(&bin).unwrap();
     for name in ["open", "xdg-open"] {
@@ -181,7 +195,7 @@ fn with_opener(home: &Path) -> String {
     format!("{}:{path}", bin.display())
 }
 
-fn read_when_written(path: &Path) -> String {
+pub(super) fn read_when_written(path: &Path) -> String {
     let (wait, every) = (Duration::from_secs(20), Duration::from_millis(20));
     let read = || {
         std::fs::read_to_string(path)
@@ -194,7 +208,7 @@ fn read_when_written(path: &Path) -> String {
 }
 
 /// The callback address in the sign-in address, decoded.
-fn callback(address: &str) -> String {
+pub(super) fn callback(address: &str) -> String {
     let (_, query) = address.split_once('?').unwrap();
     let encoded = query
         .split('&')
@@ -217,7 +231,7 @@ fn callback(address: &str) -> String {
 }
 
 /// A GET of `url` as the browser makes it; the response is read to its end.
-fn get(url: &str) {
+pub(super) fn get(url: &str) {
     let rest = url.strip_prefix("http://").unwrap();
     let (host, path) = rest.split_once('/').unwrap();
     let mut stream = TcpStream::connect(host).unwrap();

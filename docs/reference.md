@@ -84,9 +84,20 @@ absolute working directory supplied by the client, not the process's working dir
 See [editor setup](editors.md) for Zed, VS Code and a one-shot command-line test.
 
 Sign in from the editor or beforehand. A client that is not signed in gets `-32000` from
-`session/new` with the methods it can offer: the browser sign-ins (`openrouter`, `chatgpt`, as
-`authenticate` in v1 or `auth/login` in v2, which open the browser on the agent's machine), and a
-terminal sign-in that runs `llx acp --login` (v1 `_meta` `terminal-auth`, v2 `type: terminal`).
+`session/new`; `initialize` offers the ways (`authenticate` in v1, `auth/login` in v2):
+
+- the browser sign-ins, `chatgpt` and `openrouter`. A client that opens links (`elicitation.url`)
+  gets the address in an `elicitation/create` of mode `url`, scoped to the login request, so it
+  opens where the person is (a phone, another machine); `elicitation/complete` follows when the
+  sign-in ends. Any other client's sign-in opens the browser on the agent's machine. Declining
+  the link ends the sign-in;
+- an API key, `<provider>:key` (offered for the popular providers, taken for any llx knows): a
+  client that shows forms (`elicitation.form`) gets one asking for the key, and the key it
+  returns is saved as `/login` saves one. A client without forms is told to sign in from the
+  terminal;
+- a terminal sign-in that runs `llx acp --login` (v1 `type: terminal`, v2 `type: terminal`).
+
+`$/cancel_request` for a login still waiting ends it with `-32800` and withdraws what it asked.
 `logout` (v1) and `auth/logout` (v2) forget every saved sign-in. A key in the environment, `/login`
 in a normal `llx` session, or a local model (`llx acp --provider ollama -m qwen3:8b`) needs none of
 this. Without a mode override, the normal sandbox applies, and the client receives requests for
@@ -107,6 +118,12 @@ A v2 client also gets the draft methods for how llx reaches its models (advertis
   llx from calling it. Both hold for that `llx acp` process alone and are never written to disk:
   this is how a client on another device (a phone through Localix Remote, a gateway) signs llx in
   without a browser on its machine. The decision model follows OpenRouter's route.
+
+A v2 client can ask a session's settings before it opens one (`session/options`, advertised as
+`session.options`): the config options and commands a session in that directory would start
+with, or an open session's when it names one. `session/new` then takes initial values for them
+(`configOptions`, each `{"configId", "type": "id", "value"}`); a value its option does not offer
+refuses the request with `-32602` and opens nothing.
 
 Each session reports its settings as config options: `mode` (default, plan, bypass, and your own
 modes), `model` (the signed-in providers' models, as `provider/model`) and `thought_level` (the

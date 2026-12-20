@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Sign in from the editor's own screens.** Over ACP, an API key for any provider llx knows is
+  asked in the client's form (`<provider>:key`, `elicitation/create`), and a client that opens
+  links gets the ChatGPT or OpenRouter sign-in's address to open where the person is, with
+  `elicitation/complete` when it ends. A cancelled login withdraws what it asked.
+- **`session/options`.** A v2 client reads a session's config options and commands before it
+  opens one, and gives `session/new` its own starting values (`configOptions`).
+- **ACP's types from its schema.** The new crate `acp` makes the protocol's types from the
+  official v1 and v2 schemas with flowapi; the sign-in methods, the elicitations and
+  `session/options` are built on them, and the schemas the wire tests check against are the same
+  files.
+
 - **A fresh model catalog.** The built-in catalog is models.dev's of 2026-12-19: each popular
   provider's newest models llx can work with, the ones of a month ago that newer ones replaced
   left to the hourly refresh.

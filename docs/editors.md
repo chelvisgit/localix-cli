@@ -9,7 +9,7 @@ itself.
 
 1. [Install llx](install.md) 0.7.0 or later and check that `llx acp --help` works.
 2. Sign in once. The editor offers it when you open the first thread (OpenRouter or ChatGPT in the
-   browser, or a terminal sign-in), or run `llx` and `/login` in a terminal beforehand. Editor
+   browser, an API key in the editor's own form, or a terminal sign-in), or run `llx` and `/login` in a terminal beforehand. Editor
    sessions use the saved choice. For a local model that needs no sign-in, add provider and model
    flags to the editor's arguments: `["acp", "--provider", "ollama", "-m", "qwen3:8b"]`.
 3. Get the executable path with `command -v llx`. Paste the absolute path into your editor when

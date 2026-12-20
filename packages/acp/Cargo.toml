@@ -1,0 +1,27 @@
+[package]
+name = "acp"
+description = "The Agent Client Protocol's messages as its specification types them, v1 and v2"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# No workspace package: an editor's seam, as the protocol is the interface's (rule L11).
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+# The types, made from `schema/<version>/` at build time (build.rs): the binary holds the types,
+# not their generator. serde_json reads a schema to set its envelope aside (build.rs says why).
+[build-dependencies]
+flowapi.workspace = true
+flowapi-rust.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+flowschema.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

@@ -48,6 +48,7 @@ impl Connection {
             }
             ("logout", Version::V1) | ("auth/logout", Version::V2) => return self.logout(&id),
             ("auth/status", Version::V2) => return self.auth_status(&id),
+            ("session/options", Version::V2) => return self.session_options(&id, params),
             ("providers/list", Version::V2) => return self.providers(&id),
             ("providers/set", Version::V2) => return self.set_provider(&id, params),
             ("providers/disable", Version::V2) => return self.disable_provider(&id, params),
@@ -128,8 +129,13 @@ impl Connection {
     }
 
     fn create(&mut self, params: Value, client: Client) -> rpc::Result {
+        let initial = match client.version {
+            Version::V1 => Vec::new(),
+            Version::V2 => self.initial_values(&params)?,
+        };
         let location: Location = rpc::params(params)?;
         let id = self.open(location.resolve(client.version)?, None, client)?;
+        self.set_initial(&id, &initial)?;
         let mut created = self.settled(&id, client.version);
         created["sessionId"] = json!(id);
         Ok(created)

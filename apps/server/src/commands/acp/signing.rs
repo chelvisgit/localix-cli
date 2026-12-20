@@ -1,5 +1,6 @@
-//! The browser sign-ins under way on a connection (`auth/login`, v1's `authenticate`), each held
-//! by a number of its own, with the request it answers, until it ends. A cancel and the sign-in's
+//! The sign-ins under way on a connection (`auth/login`, v1's `authenticate`): a browser's, or a
+//! form asking for a key. Each is held by a number of its own, with the request it answers, until
+//! it ends. A cancel and the sign-in's
 //! keeping of the key it got exclude each other on one lock (R7): a cancel that comes first signs
 //! nothing in, and one that comes once the key is being kept lets the sign-in answer as it ends.
 //! A sign-in still held when the connection goes is abandoned and its thread joined (R8).
@@ -11,6 +12,7 @@ use std::thread::JoinHandle;
 use provider_kit::loopback::Abandon;
 use serde_json::Value;
 
+use crate::providers::Provider;
 use crate::sync::lock;
 
 /// The numbers sign-ins are held by: a client may use a cancelled request's id again, so the id
@@ -33,14 +35,26 @@ pub(super) enum Stage {
     Keeping,
 }
 
-/// One browser sign-in under way.
+/// One sign-in under way.
 pub(super) struct SignIn {
     pub(super) number: u64,
     /// The request it answers; `None` once the client was answered (`-32800`).
     pub(super) id: Option<Value>,
     pub(super) stage: Arc<Mutex<Stage>>,
-    pub(super) abandon: Abandon,
-    pub(super) worker: Option<JoinHandle<()>>,
+    pub(super) held: Held,
+}
+
+/// What a sign-in waits on.
+pub(super) enum Held {
+    /// A browser: what ends its wait, its thread, and whether the client was given its address to
+    /// open (`elicitation/create`, url mode), so is told when it ends.
+    Browser {
+        abandon: Abandon,
+        worker: Option<JoinHandle<()>>,
+        linked: bool,
+    },
+    /// The client's form asking for the provider's key.
+    Key(Provider),
 }
 
 impl SignIn {
@@ -55,8 +69,8 @@ impl SignIn {
             waiting
         };
         // Outside the lock (R6): the wait it ends reads the stage again.
-        if cancelled {
-            self.abandon.now();
+        if cancelled && let Held::Browser { abandon, .. } = &self.held {
+            abandon.now();
         }
         cancelled
     }
@@ -65,7 +79,9 @@ impl SignIn {
 impl Drop for SignIn {
     fn drop(&mut self) {
         self.cancel();
-        if let Some(worker) = self.worker.take() {
+        if let Held::Browser { worker, .. } = &mut self.held
+            && let Some(worker) = worker.take()
+        {
             let _ = worker.join();
         }
     }

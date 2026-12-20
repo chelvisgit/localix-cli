@@ -122,6 +122,11 @@ pub(super) fn response(id: &Value, result: Result) -> Value {
     }
 }
 
+/// A request llx makes of the client, answered under `id`.
+pub(super) fn request(id: &Value, method: &str, params: &Value) -> Value {
+    json!({"jsonrpc":"2.0","id":id,"method":method,"params":params})
+}
+
 pub(super) fn notice(method: &str, params: &Value) -> Value {
     json!({"jsonrpc":"2.0","method":method,"params":params})
 }

@@ -1,7 +1,7 @@
 //! Every message `llx acp` sends, checked against the official ACP schema of the negotiated
-//! version (`tests/fixtures/acp`): a response by the method it answers, a request or
-//! notification by its own method. A method with no definition fails the test, so new wire
-//! traffic cannot go unchecked.
+//! version (`packages/acp/schema`, the files ACP's types are made from): a response by the
+//! method it answers, a request or notification by its own method. A method with no definition
+//! fails the test, so new wire traffic cannot go unchecked.
 
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
@@ -18,12 +18,18 @@ fn root(version: u16) -> &'static Value {
     static V2: OnceLock<Value> = OnceLock::new();
     static V2_UNSTABLE: OnceLock<Value> = OnceLock::new();
     let (cell, text) = match version {
-        1 => (&V1, include_str!("../../fixtures/acp/v1.schema.json")),
+        1 => (
+            &V1,
+            include_str!("../../../../../packages/acp/schema/v1/schema.json"),
+        ),
         UNSTABLE => (
             &V2_UNSTABLE,
-            include_str!("../../fixtures/acp/v2.unstable.schema.json"),
+            include_str!("../../../../../packages/acp/schema/v2/schema.unstable.json"),
         ),
-        _ => (&V2, include_str!("../../fixtures/acp/v2.schema.json")),
+        _ => (
+            &V2,
+            include_str!("../../../../../packages/acp/schema/v2/schema.json"),
+        ),
     };
     cell.get_or_init(|| serde_json::from_str(text).unwrap())
 }
@@ -208,12 +214,12 @@ fn every_method_llx_answers_or_sends_has_a_definition_in_both_schemas() {
         ("session/update", "notification"),
         ("session/request_permission", "request"),
         ("elicitation/create", "request"),
+        ("auth/status", "result"),
+        ("auth/status_update", "notification"),
     ] {
         assert_eq!(definition(2, method, part).0, 2, "{method}");
     }
     for (method, part) in [
-        ("auth/status", "result"),
-        ("auth/status_update", "notification"),
         ("providers/list", "result"),
         ("providers/set", "result"),
         ("providers/disable", "result"),

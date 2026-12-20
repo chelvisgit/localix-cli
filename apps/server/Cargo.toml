@@ -21,6 +21,7 @@ testing = []
 
 # The composition root (rule L4): the one crate that knows every package (D7).
 [dependencies]
+acp.workspace = true
 agent.workspace = true
 contracts.workspace = true
 protocol.workspace = true

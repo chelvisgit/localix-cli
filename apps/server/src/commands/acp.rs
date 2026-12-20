@@ -15,6 +15,7 @@ mod providers;
 mod requests;
 mod rpc;
 mod session;
+mod session_options;
 mod signing;
 mod transport;
 mod turn;
@@ -112,7 +113,10 @@ impl Connection {
         match message {
             Incoming::Request { id, method, params } => self.request(id, &method, params),
             Incoming::Notice { method, params } => self.notify(&method, params),
-            Incoming::Reply { id, result } => self.answer(&id, &result),
+            Incoming::Reply { id, result } => match auth::sign_in_number(&id) {
+                Some(number) => self.sign_in_answered(number, &result),
+                None => self.answer(&id, &result),
+            },
             Incoming::Invalid { id, error } => self.reply(&id, Err(error)),
             Incoming::Ignore => Ok(()),
         }

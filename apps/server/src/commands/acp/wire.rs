@@ -17,6 +17,8 @@ pub(super) enum Version {
 pub(super) struct Client {
     pub(super) version: Version,
     pub(super) form: bool,
+    /// Whether the client opens an address it is given (`elicitation.url`): a browser sign-in's.
+    pub(super) url: bool,
     /// Whether the client shows child sessions: v1 says so with `subagents`; v2 always does.
     pub(super) subagents: bool,
 }
@@ -68,7 +70,7 @@ impl Client {
             Version::V2 => json!({
                 "protocolVersion":2,
                 "info":agent,
-                "capabilities":{"session":{"prompt":{"image":{},"embeddedContext":{}},"mcp":{"stdio":{},"http":{}}},
+                "capabilities":{"session":{"prompt":{"image":{},"embeddedContext":{}},"mcp":{"stdio":{},"http":{}},"options":{}},
                     "auth":{"status":{}},"providers":{}},
                 "authMethods":methods
             }),
@@ -77,6 +79,7 @@ impl Client {
             Self {
                 version,
                 form: form.is_object(),
+                url: capabilities["elicitation"]["url"].is_object(),
                 subagents: version == Version::V2 || capabilities["subagents"].is_object(),
             },
             response,

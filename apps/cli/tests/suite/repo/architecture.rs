@@ -1,4 +1,4 @@
-//! The layering rules (ARCHITECTURE.md L1-L8), checked on the manifests and sources of the
+//! The layering rules (ARCHITECTURE.md L1-L8, L11), checked on the manifests and sources of the
 //! workspace, with no dependency renamed past them; and two rules of its files: unit tests in
 //! their own files (S3, every source), English only (S7, every file of the repository).
 
@@ -123,7 +123,7 @@ fn l3_tools_providers_and_stores_know_only_the_contracts() {
         if group == "packages" && PRIMITIVES.contains(&name.as_str()) {
             assert!(uses.is_empty(), "{name} depends on {uses:?}");
         } else if group == "packages"
-            && !matches!(name.as_str(), "contracts" | WIRE)
+            && !matches!(name.as_str(), "contracts" | WIRE | ACP)
             && !CORES.contains(&name.as_str())
         {
             assert_eq!(uses, &["contracts"], "{name} depends on {uses:?}");
@@ -147,6 +147,23 @@ fn l3_tools_providers_and_stores_know_only_the_contracts() {
 
 /// What the interface and the server say to each other.
 const WIRE: &str = "protocol";
+
+/// What an editor and the server say to each other: ACP's types (L11).
+const ACP: &str = "acp";
+
+/// L11: ACP's types know no workspace crate, and the server alone uses them: an editor's seam,
+/// as the protocol is the interface's.
+#[test]
+fn l11_acp_is_a_leaf_only_the_server_uses() {
+    let packages = packages();
+    let uses = &packages[&("packages".into(), ACP.into())];
+    assert!(uses.is_empty(), "acp depends on {uses:?}");
+    let users: Vec<_> = (packages.iter())
+        .filter(|(_, uses)| uses.iter().any(|used| used == ACP))
+        .map(|((_, name), _)| name.as_str())
+        .collect();
+    assert_eq!(users, ["server"], "acp is used by {users:?}");
+}
 
 /// L6: the seam is a leaf: no crate at all, its frames never encoded.
 #[test]
@@ -179,6 +196,7 @@ const BEYOND_THE_INTERFACE: &[&str] = &[
     "agent::",
     "session::",
     "queue::",
+    "acp::",
     "flowschema::",
     "provider_kit::",
     "models::",
