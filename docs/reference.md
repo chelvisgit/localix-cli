@@ -121,9 +121,12 @@ A v2 client also gets the draft methods for how llx reaches its models (advertis
 
 A v2 client can ask a session's settings before it opens one (`session/options`, advertised as
 `session.options`): the config options and commands a session in that directory would start
-with, or an open session's when it names one. `session/new` then takes initial values for them
-(`configOptions`, each `{"configId", "type": "id", "value"}`); a value its option does not offer
-refuses the request with `-32602` and opens nothing.
+with, or a session's own when it names one (`-32002` when no such session exists). `session/new`
+and `session/resume` then take initial values for them (`configOptions`, each
+`{"configId", "type", "value"}`), applied in order. An entry the session cannot take (an option it
+does not have, a value its option does not offer, a boolean for one of llx's select options) is
+left out, and the response's `configOptions` show what the session has; an option given twice,
+or a value type llx does not know, refuses the request with `-32602` and opens nothing.
 
 Each session reports its settings as config options: `mode` (default, plan, bypass, and your own
 modes), `model` (the signed-in providers' models, as `provider/model`) and `thought_level` (the

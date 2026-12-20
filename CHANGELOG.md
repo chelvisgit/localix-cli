@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **`session/options` as the specification says.** An initial value a session cannot take is
+  left out and the session opens, rather than refusing it; an option given twice, or a value type
+  llx does not know, is refused (`-32602`). `session/resume` takes initial values too, and the
+  options of a session that does not exist are not found (`-32002`). The ACP test kit's v2 suite
+  found the three.
+
 ## 0.11.0
 
 - **Sign in from the editor's own screens.** Over ACP, an API key for any provider llx knows is

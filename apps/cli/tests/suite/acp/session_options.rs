@@ -1,5 +1,6 @@
-//! v2's `session/options` and the initial values `session/new` takes, which the agent promises
-//! together with `capabilities.session.options` (v2 session-config-options).
+//! v2's `session/options` and the initial values a setup request takes, which the agent promises
+//! together with `capabilities.session.options` (v2 session-config-options): an entry the session
+//! cannot take is left out and the session opens; a malformed list refuses the request.
 
 use serde_json::{Value, json};
 
@@ -60,21 +61,80 @@ fn a_client_asks_the_options_before_a_session_and_opens_one_with_its_own() {
 }
 
 #[test]
-fn a_value_no_option_offers_opens_no_session() {
+fn an_entry_the_session_cannot_take_is_left_out_and_the_session_opens_as_it_would() {
     let (home, model) = (Home::new(), Model::start(vec![]));
     let mut agent = Client::start(&home, &model);
     agent.initialize(2);
-    for value in [
+    let cwd = root(&home)["cwd"].clone();
+    agent.call(2, "session/options", json!({"cwd":cwd}));
+    let (default, _) = another_mode(&agent.response(2)["result"]["configOptions"]);
+    for (id, entry) in (3_u64..).zip([
+        json!({"configId":"no-such-option","type":"id","value":"x"}),
         json!({"configId":"mode","type":"id","value":"no-such-mode"}),
         json!({"configId":"mode","type":"boolean","value":true}),
+    ]) {
+        let mut new = root(&home);
+        new["configOptions"] = json!([entry]);
+        agent.call(id, "session/new", new);
+        let created = agent.response(id);
+        let (mode, _) = another_mode(&created["result"]["configOptions"]);
+        assert_eq!(mode["currentValue"], default["currentValue"], "{entry}");
+    }
+    agent.finish();
+}
+
+#[test]
+fn two_entries_for_one_option_or_a_value_type_llx_lacks_refuse_the_session() {
+    let (home, model) = (Home::new(), Model::start(vec![]));
+    let mut agent = Client::start(&home, &model);
+    agent.initialize(2);
+    for entries in [
+        json!([
+            {"configId":"mode","type":"id","value":"plan"},
+            {"configId":"mode","type":"id","value":"plan"}
+        ]),
+        json!([{"configId":"mode","type":"_range","value":3}]),
     ] {
         let mut new = root(&home);
-        new["configOptions"] = json!([value]);
+        new["configOptions"] = entries.clone();
         agent.call(2, "session/new", new);
-        assert_eq!(agent.response(2)["error"]["code"], -32602, "{value}");
+        assert_eq!(agent.response(2)["error"]["code"], -32602, "{entries}");
     }
     agent.call(3, "session/list", json!({}));
     let listed = agent.response(3)["result"]["sessions"].clone();
     assert_eq!(listed, json!([]), "a refused session/new opened nothing");
+    agent.finish();
+}
+
+#[test]
+fn the_options_of_a_session_that_does_not_exist_are_not_found() {
+    let (home, model) = (Home::new(), Model::start(vec![]));
+    let mut agent = Client::start(&home, &model);
+    agent.initialize(2);
+    let cwd = root(&home)["cwd"].clone();
+    agent.call(
+        2,
+        "session/options",
+        json!({"cwd":cwd,"sessionId":"no-such-session"}),
+    );
+    assert_eq!(agent.response(2)["error"]["code"], -32002);
+    agent.finish();
+}
+
+#[test]
+fn a_resumed_session_takes_the_initial_values_given_with_it() {
+    let (home, model) = (Home::new(), Model::start(vec![]));
+    let mut agent = Client::start(&home, &model);
+    agent.initialize(2);
+    agent.call(2, "session/new", root(&home));
+    let created = agent.response(2)["result"].clone();
+    let (_, other) = another_mode(&created["configOptions"]);
+    let mut resume = root(&home);
+    resume["sessionId"] = created["sessionId"].clone();
+    resume["configOptions"] = json!([{"configId":"mode","type":"id","value":other}]);
+    agent.call(3, "session/resume", resume);
+    let resumed = agent.response(3)["result"].clone();
+    let (mode, _) = another_mode(&resumed["configOptions"]);
+    assert_eq!(mode["currentValue"], json!(other), "{resumed}");
     agent.finish();
 }

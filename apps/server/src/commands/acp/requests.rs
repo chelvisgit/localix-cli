@@ -129,10 +129,7 @@ impl Connection {
     }
 
     fn create(&mut self, params: Value, client: Client) -> rpc::Result {
-        let initial = match client.version {
-            Version::V1 => Vec::new(),
-            Version::V2 => self.initial_values(&params)?,
-        };
+        let initial = initial(&params, client.version)?;
         let location: Location = rpc::params(params)?;
         let id = self.open(location.resolve(client.version)?, None, client)?;
         self.set_initial(&id, &initial)?;
@@ -142,7 +139,14 @@ impl Connection {
     }
 
     fn resume(&mut self, id: &Value, params: Value, client: Client, restore: Restore) -> Served {
-        let (session, replay) = match self.prepare_resume(params, client, restore) {
+        // v2's initial values apply on top of the restored configuration, before the history is
+        // replayed and before the response (v2 session-config-options, Initial values).
+        let prepared = initial(&params, client.version).and_then(|initial| {
+            let (session, replay) = self.prepare_resume(params, client, restore)?;
+            self.set_initial(&session, &initial)?;
+            Ok((session, replay))
+        });
+        let (session, replay) = match prepared {
             Ok(resumed) => resumed,
             Err(error) => return self.reply(id, Err(error)),
         };
@@ -278,4 +282,12 @@ fn list(params: Value) -> rpc::Result {
         None => None,
     };
     super::history::list(&crate::commands::sessions::store().dir, cwd.as_deref())
+}
+
+/// A setup request's initial config values: v2's alone (v1 has no such field).
+fn initial(params: &Value, version: Version) -> rpc::Result<Vec<(String, String)>> {
+    match version {
+        Version::V1 => Ok(Vec::new()),
+        Version::V2 => super::session_options::initial_values(params),
+    }
 }
