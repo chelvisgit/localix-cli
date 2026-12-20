@@ -37,6 +37,8 @@ does is known above the server.
                 │                 │
           packages/protocol                 packages/contracts, queue, providers/kit
           the seam's types only             vocabulary: ports, primitives
+          packages/acp
+          an editor's seam: ACP's types
 ```
 
 The server's package is `server`, its library `llx`: the log's targets (`llx::server::serve`) and
@@ -46,6 +48,7 @@ The server's package is `server`, its library `llx`: the log's targets (`llx::se
 |---|---|---|
 | Vocabulary | `contracts` (ports, no logic), `queue`, `providers/kit` | no workspace crate |
 | Seam | `protocol` | no crate at all |
+| Seam | `acp` (ACP's wire types, made from the specification's schemas) | no workspace crate |
 | Core | `agent` | `contracts` |
 | Adapters | `tools`, `session`, `plugins` | `contracts` |
 | Adapters | `providers/{models,local,anthropic,openai,openrouter}` | `contracts`, `kit` |
@@ -61,7 +64,7 @@ The server's package is `server`, its library `llx`: the log's targets (`llx::se
   (`queue`) and the provider kit on nothing; providers on `contracts` and the kit. What was a
   primitive and grew into a library of the lab is taken from its repository at a pinned
   revision, never kept as a workspace crate: flowschema (P8), flowdown, the Markdown a model
-  writes read into a tree (L7), flowdown-widgets, what the components in it come to (L7), and flowapi with its Rust target, which make the MCP types from the specification's own `schema.json` at build time, a build dependency of `tools` alone (owner, 2026-12-15, CLI-020): the binary holds the types, not their generator. A tool knows nothing of the
+  writes read into a tree (L7), flowdown-widgets, what the components in it come to (L7), and flowapi with its Rust target, which make a protocol's types from its specification's own JSON Schema at build time, a build dependency of `tools` (MCP, owner, 2026-12-15, CLI-020) and of `acp` (ACP, owner, 2026-12-20, CLI-027) alone: the binary holds the types, not their generator. A tool knows nothing of the
   agent, the models or the other tools; a provider nothing of tools or other providers.
 - **L4** _checked_: only apps compose packages. Nothing depends on an app, but the binary on the
   server and the interface; the server and the interface depend on no app in any section (the
@@ -73,6 +76,12 @@ The server's package is `server`, its library `llx`: the log's targets (`llx::se
 - **L6** _checked_: `protocol` depends on no crate. Its types are the seam's own, never the
   domain's: the server maps its values onto them (`server/wire.rs`), and the protocol never
   re-exports one.
+- **L11** _checked_: `acp` holds the Agent Client Protocol's messages as the specification
+  types them, v1 and v2, made by flowapi from the schemas copied unchanged with their hashes
+  (`packages/acp/schema/`), with a type written by hand only where flowapi cannot make one yet,
+  each held by a test to the same schema. It depends on no workspace crate and only the server
+  uses it: what llx sends an editor is built from these types, never from JSON written in place.
+  A crate of its own so the server's builds do not compile the schemas' types again.
 - **L7** _checked_ on `apps/tui`'s manifest and sources: among the workspace's crates the
   interface depends only on `protocol`; what it draws is read by flowdown, the lab's library
   (the model's words reach it as text; how they read is not the server's to say), and the
