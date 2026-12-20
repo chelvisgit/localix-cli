@@ -1,5 +1,5 @@
 import type { Token } from 'marked';
-import { DOCS, GITHUB, SITE } from '../links';
+import { DOCS, GITHUB, SITE, onSite } from '../links';
 import { classify } from './hrefs';
 import { eachLink, parse, render, type Heading } from './markdown';
 import { NAV, UNLISTED } from './nav';
@@ -126,7 +126,7 @@ export const PAGES: DocPage[] = drafts.map((draft) => {
   eachLink(draft.tokens, (token) => {
     const to = site(draft, token.href, token.type === 'image');
     links.set(token.href, to);
-    token.href = to;
+    token.href = onSite(to);
   });
   const { tokens: _tokens, text: _text, ...page } = draft;
   return { ...page, html: render(draft.tokens), markdown: absolute(draft, links) };

@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { Tokens } from './Code';
 import { type Block, CARDS, type Cell } from './cards';
 import { highlight } from './highlight';
+import { onSite } from '../links';
 import './Loop.css';
 
 /** The steps one after another, each card held at the top while the next slides over it; a
@@ -42,7 +43,7 @@ export function Loop() {
               <h3>{card.title}</h3>
               <p>{prose(card.text)}</p>
               {card.link && (
-                <a className="loop-link" href={card.link.href}>
+                <a className="loop-link" href={onSite(card.link.href)}>
                   {card.link.label}
                 </a>
               )}

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Footer } from '../components/Footer';
 import { Nav } from '../components/Nav';
-import { DOCS } from '../links';
+import { DOCS, onSite } from '../links';
 import { Article } from './Article';
 import { PAGES, type DocPage } from './content';
 import { DocsIndex } from './DocsIndex';
@@ -52,7 +52,7 @@ function NotFound() {
         <p className="docs-label">404</p>
         <h1>Page not found</h1>
         <p className="docs-lede">
-          Nothing lives at this address. Go to the <a href="/">home page</a> or the <a href={DOCS}>docs</a>.
+          Nothing lives at this address. Go to the <a href={onSite('/')}>home page</a> or the <a href={onSite(DOCS)}>docs</a>.
         </p>
       </header>
     </div>

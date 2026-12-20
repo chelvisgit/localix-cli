@@ -1,14 +1,25 @@
 .foot {
+  margin-top: auto;
+  padding-block: 1.5rem 2rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.foot-row,
+.foot-eco {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  margin-top: auto;
-  padding-block: 2rem 2.5rem;
+  gap: 0.5rem 1.5rem;
+}
+.foot-eco {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
   border-top: 1px solid var(--line);
+}
+.foot-eco-label {
   color: var(--muted);
-  font-size: 0.8125rem;
 }
 /* The maker signs first, in the text's own colour, set off from the line by a hairline. The
    padding makes the target tall without making the line so. */
@@ -44,6 +55,9 @@
   min-height: 2.5rem;
   color: var(--soft);
   transition: color 160ms ease;
+}
+.foot nav a[aria-current] {
+  color: var(--white);
 }
 /* A button that reads as one of the links beside it. */
 .foot-consent {

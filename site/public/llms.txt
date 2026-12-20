@@ -23,7 +23,7 @@
 - `llx exec --json` prints one JSON event per line, ending with `run.completed` and its `status`.
 - `rg -l -0 -i 'retry|backoff' src | xargs -0 llx decide "Does this file send a failed request again?"` narrows candidate files with rg, then the decision model reads each match and keeps those that do the thing.
 - `llx decide "<question>"` asks `~typesafe/jev-latest` on OpenRouter one question about stdin and prints the option it picked (`--choices`; `--expect` exits 1 when another is picked). It needs an OpenRouter key. Default run advice (`--reasoning auto`) also uses `~typesafe/jev-latest` when an OpenRouter key is set; pass `--no-advice` to skip it.
-- What a task may do is its mode. By default its commands run in the system's sandbox with no network (on macOS writing only inside the workspace, never `.git`; on Linux commands only read while file changes go through patches). What must reach further is asked at the terminal, and refused where there is none (CI, cron). `--mode plan` is read-only, `-y` allows everything, and `--allow 'bash(cargo test *)'` and `--deny 'bash(git push *)'` add rules: https://cli.localix.ai/docs/modes.
+- What a task may do is its mode. By default its commands run in the system's sandbox with no network (on macOS writing only inside the workspace, never `.git`; on Linux commands only read while file changes go through patches). What must reach further is asked at the terminal, and refused where there is none (CI, cron). `--mode plan` is read-only, `-y` allows everything, and `--allow 'bash(cargo test *)'` and `--deny 'bash(git push *)'` add rules: https://localix.ai/cli/docs/modes.
 - Exit codes: 0 done, 1 no data (`no_data`, `--schema` only) or, for `decide --expect`, another option picked, 2 out of turns, time or money (`exhausted`; `--max-turns`, `--timeout`, `--budget`), 3 environment or usage (`error`), 130 interrupted (Ctrl-C, SIGTERM or SIGHUP).
 
 ## In an editor
@@ -31,22 +31,22 @@
 - Set the editor's agent command to the absolute path to `llx` and its arguments to `["acp"]`. Sign in from the editor (ChatGPT, OpenRouter, or a terminal sign-in that runs `llx acp --login`) or with `llx` and `/login` beforehand.
 - `llx acp` speaks ACP v1 or v2 over stdio, including client-provided local stdio MCP tools under the session's usual command gate.
 - Each session reports `mode`, `model` and `thought_level` as config options the editor can change; the prompt box offers `/init`, `/diff`, `/status`, `/usage` and `/mode`; agents llx starts appear as child sessions.
-- Zed (custom external agent) and Localix Code for VS Code: https://cli.localix.ai/docs/editors.
+- Zed (custom external agent) and Localix Code for VS Code: https://localix.ai/cli/docs/editors.
 
 ## In CI
 
 - `uses: localixai/localix-cli@v0` is a GitHub Action: it installs llx, runs `llx exec` once, and returns the answer, the exit code and the cost.
 - The agent works through the shell (`gh`, `git`, `jq` and the project's own tools), with no built-in prompt. The workflow owns the prompt and the posting.
 - The job that runs the model holds a read-only token; a second job, with write access and no model key, posts what it answered.
-- Guide: https://cli.localix.ai/docs/ci. Recipes: https://cli.localix.ai/docs/recipes. Ready-made workflows: https://cli.localix.ai/docs/examples.
+- Guide: https://localix.ai/cli/docs/ci. Recipes: https://localix.ai/cli/docs/recipes. Ready-made workflows: https://localix.ai/cli/docs/examples.
 
 ## From another agent
 
 - `llx exec` hands a task to a helper on a compatible `models.dev` or local model; `llx decide` answers a quick choice about stdin or files using `~typesafe/jev-latest` on OpenRouter.
 - In Claude Code, install the plugin after installing `llx`: `/plugin install llx --marketplace localixai/localix-cli` (or for other agents: `npx skills add localixai/localix-cli`). Only local diagnostic checks (`--help`, `doctor`, `decide --check`) run without asking; calls that send code to a model go through the agent's normal permission prompt.
-- Guide: https://cli.localix.ai/docs/agents.
+- Guide: https://localix.ai/cli/docs/agents.
 
 ## Links
 
-- Docs: https://cli.localix.ai/docs (each page is listed below; all of them in one file: https://cli.localix.ai/llms-full.txt)
+- Docs: https://localix.ai/cli/docs (each page is listed below; all of them in one file: https://localix.ai/cli/llms-full.txt)
 - Source: https://github.com/localixai/localix-cli

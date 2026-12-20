@@ -1,4 +1,4 @@
-import { DOCS, GITHUB } from '../links';
+import { DOCS, GITHUB, onSite } from '../links';
 import { PAGES, type DocPage } from './content';
 
 /** One page: its group and title, the markdown as HTML, then the pages before and after it and
@@ -17,13 +17,13 @@ export function Article({ page }: { page: DocPage }) {
       <footer className="docs-foot">
         <nav className="pager" aria-label="Previous and next page">
           {previous && (
-            <a className="pager-previous" href={previous.route} rel="prev">
+            <a className="pager-previous" href={onSite(previous.route)} rel="prev">
               <span className="docs-label">Previous</span>
               {previous.title}
             </a>
           )}
           {next && (
-            <a className="pager-next" href={next.route} rel="next">
+            <a className="pager-next" href={onSite(next.route)} rel="next">
               <span className="docs-label">Next</span>
               {next.title}
             </a>

@@ -4,6 +4,7 @@ import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { Loop } from './components/Loop';
 import { Nav } from './components/Nav';
+import { Related } from './components/Related';
 
 export function App() {
   return (
@@ -13,6 +14,7 @@ export function App() {
         <Hero />
         <Editors />
         <Loop />
+        <Related />
         <Closing />
       </main>
       <Footer />

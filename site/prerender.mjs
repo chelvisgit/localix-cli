@@ -21,9 +21,12 @@ const mount = '<div id="root"></div>';
 if (!html.includes(mount)) throw new Error(`${mount} is missing from dist/index.html`);
 // The landing's few kilobytes of style go into the page itself: one round trip less before its
 // first paint. The docs keep their stylesheets as files, cached from one page to the next.
-const sheet = /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g;
+const sheet = /<link rel="stylesheet" crossorigin href="((?:\/cli)?\/assets\/[^"]+\.css)">/g;
 const styles = new Map();
-for (const [, href] of html.matchAll(sheet)) styles.set(href, await readFile(`${dist}${href.slice(1)}`, 'utf8'));
+for (const [, href] of html.matchAll(sheet)) {
+  const rel = href.startsWith('/cli/') ? href.slice(5) : href.slice(1);
+  styles.set(href, await readFile(`${dist}${rel}`, 'utf8'));
+}
 if (styles.size === 0) throw new Error('dist/index.html links no stylesheet to inline');
 // The version the structured data names is the workspace's, so it never goes stale.
 const cargo = await readFile(`${repo}Cargo.toml`, 'utf8');
@@ -76,7 +79,8 @@ const headers = [
 await writeFile(`${dist}_headers`, `${headers.join('\n')}\n`);
 await writeFile(`${dist}llms-full.txt`, ssr.llmsFull());
 const llms = await readFile(`${dist}llms.txt`, 'utf8');
-await writeFile(`${dist}llms.txt`, `${llms.trimEnd()}\n\n${ssr.llmsDocs()}`);
+const hub = 'Part of [Localix Lab](https://localix.ai) — full catalog: https://localix.ai/llms.txt';
+await writeFile(`${dist}llms.txt`, `${llms.trimEnd()}\n\n${ssr.llmsDocs().trimEnd()}\n\n${hub}\n`);
 
 // Nothing of Google's may reach a page before a visitor's yes: its tag, its queue and its host are
 // named only in src/analytics/google-tag.ts, which adds them after one, and in no page's HTML.

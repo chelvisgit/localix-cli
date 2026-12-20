@@ -11,7 +11,8 @@ function docs(): Plugin {
       server.middlewares.use((req, res, next) => {
         // originalUrl: Connect sets it, and the site's types know it without Node's.
         const url: string = req.originalUrl ?? '';
-        const route = url.split(/[?#]/)[0]?.replace(/(.)\/$/, '$1') ?? '';
+        const path = url.split(/[?#]/)[0] ?? '';
+        const route = (path.startsWith('/cli/') || path === '/cli' ? path.slice(4) || '/' : path).replace(/(.)\/$/, '$1');
         if (route !== '/docs' && !route.startsWith('/docs/')) return next();
         void (async () => {
           const entry = await server.ssrLoadModule('/src/entry-server.tsx');
@@ -33,7 +34,7 @@ function docs(): Plugin {
 // Two pages are built: the landing, and docs.html, the shell every docs page is prerendered into.
 export default defineConfig({
   plugins: [react(), docs()],
-  base: '/',
+  base: '/cli/',
   build: {
     outDir: 'dist',
     target: 'es2022',

@@ -1,4 +1,4 @@
-import { DOCS, GITHUB, INSTALL } from '../links';
+import { DOCS, GITHUB, INSTALL, onSite } from '../links';
 import { InstallCommand } from './InstallCommand';
 import './Closing.css';
 
@@ -13,7 +13,7 @@ export function Closing() {
       </p>
       <InstallCommand tabs={INSTALL} />
       <p className="closing-links">
-        <a href={DOCS}>Read the docs</a>
+        <a href={onSite(DOCS)}>Read the docs</a>
         <span aria-hidden="true">·</span>
         <a href={GITHUB}>Source on GitHub</a>
       </p>

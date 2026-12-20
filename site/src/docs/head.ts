@@ -1,4 +1,4 @@
-import { SITE } from '../links';
+import { DOCS, MAKER, SITE } from '../links';
 import { escapeHtml } from './highlight';
 
 /** The card every link preview shows, as on the landing (index.html). */
@@ -12,13 +12,34 @@ export type Meta = { title: string; headline: string; description: string; route
 export function head({ title, headline, description, route }: Meta): string {
   const url = `${SITE}${route}`;
   const [t, d] = [escapeHtml(title), escapeHtml(description)];
+  const orgId = `${MAKER.href}/#organization`;
+  const crumbs = [
+    { name: MAKER.label, item: `${MAKER.href}/` },
+    { name: 'Localix CLI', item: `${SITE}/` },
+    { name: 'Docs', item: `${SITE}${DOCS}` },
+    ...(route !== DOCS ? [{ name: headline, item: url }] : []),
+  ];
   const data = {
     '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    headline,
-    description,
-    url,
-    isPartOf: { '@type': 'WebSite', name: 'Localix CLI', url: `${SITE}/` },
+    '@graph': [
+      {
+        '@type': 'TechArticle',
+        headline,
+        description,
+        url,
+        isPartOf: { '@type': 'WebSite', name: 'Localix CLI', url: `${SITE}/` },
+        publisher: { '@type': 'Organization', '@id': orgId, name: MAKER.label, url: MAKER.href },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: crumbs.map((entry, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: entry.name,
+          item: entry.item,
+        })),
+      },
+    ],
   };
   return [
     `<title>${t}</title>`,

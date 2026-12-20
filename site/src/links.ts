@@ -1,9 +1,29 @@
-export const SITE = 'https://cli.localix.ai';
+export const SITE = 'https://localix.ai/cli';
+export const BASE = new URL(SITE).pathname.replace(/\/+$/, '');
+export function onSite(href: string): string {
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  if (BASE && (href === BASE || href.startsWith(`${BASE}/`))) return href;
+  return `${BASE}${href}`;
+}
 /** Who makes llx: the lab's page of everything it makes, signed first in the footer. */
 export const MAKER = { label: 'Localix Lab', href: 'https://localix.ai' } as const;
 export const GITHUB = 'https://github.com/localixai/localix-cli';
 /** Where a visitor can pay toward the lab's work: a cup in the bar and a link in the footer. */
 export const SUPPORT = { label: 'Buy us a coffee', href: 'https://buymeacoffee.com/localix' } as const;
+/** Standard sibling links shown in the footer ecosystem strip on every Localix site. */
+export const ECOSYSTEM = [
+  { label: 'All projects', href: 'https://localix.ai' },
+  { label: 'Code', href: 'https://localix.ai/code' },
+  { label: 'CLI', href: 'https://localix.ai/cli' },
+  { label: 'Twin', href: 'https://localix.ai/twin' },
+  { label: 'Plugins', href: 'https://localix.ai/plugins' },
+  { label: 'flowdown', href: 'https://localix.ai/flowdown' },
+  { label: 'flowschema', href: 'https://localix.ai/flowschema' },
+  { label: 'flowapi', href: 'https://localix.ai/flowapi' },
+  { label: 'Grammar', href: 'https://localix.ai/grammar' },
+  { label: 'Privacy', href: 'https://localix.ai/privacy' },
+  { label: 'X', href: 'https://x.com/localixai' },
+] as const;
 /** The docs, on this site: each page prerendered from the repository's markdown (src/docs/). */
 export const DOCS = '/docs';
 export const EDITOR_DOCS = `${DOCS}/editors`;

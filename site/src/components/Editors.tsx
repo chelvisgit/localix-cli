@@ -1,4 +1,4 @@
-import { EDITOR_DOCS } from '../links';
+import { EDITOR_DOCS, onSite } from '../links';
 import './Editors.css';
 
 const CLIENTS = [
@@ -22,7 +22,7 @@ export function Editors() {
       <ul className="editor-clients">
         {CLIENTS.map(([name, detail, section]) => (
           <li key={section}>
-            <a href={`${EDITOR_DOCS}#${section}`}>
+            <a href={onSite(`${EDITOR_DOCS}#${section}`)}>
               <span><strong>{name}</strong><small>{detail}</small></span>
               <span aria-hidden="true">↗</span>
             </a>
