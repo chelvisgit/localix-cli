@@ -10,14 +10,18 @@ set -u
 client=$1
 shift
 out=${LLX_MCP_EXITS:?}/${MCP_CONFORMANCE_SCENARIO:?}
-mkdir -p "$(dirname "$out")"
 fired=$out.fired
 pid=
 ended=
 # The suite stops a client past its own time by stopping this script: stop the client with it.
-# The trap is set before the client starts: a stop that came between the client's start and this
-# line used to end the script with nothing recorded and the client left running.
+# Set the trap before any child process (including mkdir) starts, so a stop cannot catch the
+# script before it is armed and leave nothing recorded.
 trap 'ended=stopped; [ -z "$pid" ] || kill -TERM "$pid" 2>/dev/null' TERM INT HUP
+mkdir -p "${out%/*}"
+if [ -n "$ended" ]; then
+  printf '%s\n' "$ended" >"$out"
+  exit 143
+fi
 "$client" "$@" &
 pid=$!
 # A stop that came before the client's id was known reached nothing: pass it on now.
