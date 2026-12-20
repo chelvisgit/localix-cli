@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  Built to be the fastest, most efficient coding agent on the market — engineered at every layer in Rust, including dedicated libraries written specifically for agents (<a href="https://github.com/localixai/flowdown">flowdown</a>, <a href="https://github.com/localixai/flowschema">flowschema</a>, <a href="https://github.com/localixai/flowapi">flowapi</a>). One binary under 4 MB, ready to type in 17 ms with 24 MB at rest — in everything we have <a href="#measured">measured</a>, nothing else comes close. Run <code>llx</code> in your terminal, in Zed or VS Code over ACP, or in CI to review pull and merge requests, with your choice of model.
+  We built <code>llx</code> to be the fastest, most efficient coding agent on the market, and we haven't seen anything faster or lighter yet. We wrote our own Rust libraries for the hot paths (<a href="https://github.com/localixai/flowdown">flowdown</a>, <a href="https://github.com/localixai/flowschema">flowschema</a>, <a href="https://github.com/localixai/flowapi">flowapi</a>), keeping the whole binary under 4 MB: ready to type in 17 ms with 24 MB at rest (<a href="#measured">measured</a>). Run it in your terminal, in Zed or VS Code over ACP, or in CI to review pull and merge requests, with any model you pick.
 </p>
 
 <p align="center">
@@ -62,7 +62,7 @@ Run `/login` for a ChatGPT sign-in, OpenRouter, or a compatible provider from th
 llx is a model in a loop over five tools: `bash`, `apply_patch`, `ask`, `agents` and `jobs`. It reads, searches and runs your checks through the shell, and changes files with patches.
 
 - **Fast and small.** One Rust binary under 4 MB (2 MB compressed), ready to type in 17 ms with 24 MB at rest ([measured](#measured)).
-- **Engineered at every layer.** We didn't just wrap an agent loop in Rust — we built dedicated libraries for the hot paths: [flowdown](https://github.com/localixai/flowdown) for zero-dependency streaming Markdown and terminal widgets, [flowschema](https://github.com/localixai/flowschema) for zero-allocation JSON Schema validation (7.5× faster than `jsonschema`), and [flowapi](https://github.com/localixai/flowapi) for typed ACP/MCP protocol schemas. CI enforces binary size and startup budgets on every change.
+- **Built from the ground up.** Every hot path runs on libraries we wrote specifically for agents: [flowdown](https://github.com/localixai/flowdown) streams Markdown and terminal widgets with zero parser dependencies, [flowschema](https://github.com/localixai/flowschema) validates JSON Schema without allocating (7.5× faster than `jsonschema`), and [flowapi](https://github.com/localixai/flowapi) generates typed ACP and MCP schemas. CI fails if the release binary or startup budget grows past its limit.
 - **Sandboxed by default.** Commands run in the OS sandbox with no network. On macOS they write only inside the project (never `.git`); on Linux commands only read while file changes go through patches. Anything outside asks first ([modes and trust](docs/modes.md)).
 - **Models from `models.dev` + local servers.** Use a ChatGPT sign-in, OpenRouter, your own key for compatible `models.dev` providers, or Ollama / LM Studio / `llama-server` ([models](MODELS.md)).
 - **Made for CI.** The same binary reviews pull and merge requests, answers `@llx` in a thread, returns JSON Schema output with CI exit codes, and strips your model key from every command it runs ([in CI](#in-ci-and-code-review)).
