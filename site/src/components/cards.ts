@@ -221,7 +221,7 @@ export const CARDS: Card[] = [
   {
     tag: 'Footprint',
     title: 'Built at every layer to be the fastest',
-    text: 'Every hot path uses libraries we wrote specifically for agents: `flowdown` for streaming Markdown and widgets with zero parser deps, `flowschema` for zero-alloc JSON Schema (7.5× faster than `jsonschema`), and `flowapi` for typed ACP and MCP schemas. One Rust binary under 4 MB; across the agents we tested on Apple M5 (macOS 26, median of 10 launches, no model call), we have not seen anything faster or lighter.',
+    text: 'Every hot path uses libraries built specifically for agents: `flowdown` for streaming Markdown and widgets with zero parser deps, `flowschema` for zero-alloc JSON Schema (7.5× faster than `jsonschema`), and `flowapi` for typed ACP and MCP schemas. One Rust binary under 4 MB; across the agents tested on Apple M5 (macOS 26, median of 10 launches, no model call), nothing else is as fast or light.',
     link: { href: `${GITHUB}/tree/main/benchmark/weight`, label: 'Weight benchmark and script' },
     panel: [
       out('Apple M5 · macOS 26 · median of 10 launches', 'dim'),
