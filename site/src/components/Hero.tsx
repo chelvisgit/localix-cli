@@ -13,9 +13,9 @@ export function Hero() {
           terminal, editor and CI
         </h1>
         <p className="lede">
-          One Rust binary under 4 MB, ready to type in 17 ms with 24 MB at rest. Run <code>llx</code> in
-          your terminal, in Zed or VS Code over ACP, or in CI to review pull and merge requests, with
-          your choice of model.
+          Built to be the fastest, most efficient coding agent on the market — engineered at every
+          layer in Rust (<code>flowdown</code>, <code>flowschema</code>, <code>flowapi</code>). One
+          binary under 4&nbsp;MB, 17&nbsp;ms start, 24&nbsp;MB at rest.
         </p>
         <InstallCommand tabs={INSTALL} />
         <p className="hero-under">

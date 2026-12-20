@@ -220,8 +220,8 @@ export const CARDS: Card[] = [
   },
   {
     tag: 'Footprint',
-    title: 'Small enough to stay out of the way',
-    text: 'One Rust binary under 4 MB (2 MB compressed). Measured at rest on Apple M5 (macOS 26), median of ten launches with no model call (Linux numbers not yet measured).',
+    title: 'Engineered at every layer to be the fastest',
+    text: 'Built with dedicated agent libraries — `flowdown` (zero-dep streaming Markdown & widgets), `flowschema` (zero-alloc JSON Schema, 7.5× faster than `jsonschema`), and `flowapi` (typed ACP/MCP schemas). One Rust binary under 4 MB; in everything we measured on Apple M5 (macOS 26, median of 10 launches, no model call), nothing else comes close.',
     link: { href: `${GITHUB}/tree/main/benchmark/weight`, label: 'Weight benchmark and script' },
     panel: [
       out('Apple M5 · macOS 26 · median of 10 launches', 'dim'),
@@ -231,6 +231,8 @@ export const CARDS: Card[] = [
           [['dim', 'Codex CLI 0.179.0'], ['dim', '75 ms'], ['dim', '93 MB*'], ['dim', '385 MB']],
           [['dim', 'Claude Code 2.1.353'], ['dim', '257 ms'], ['dim', '183 MB'], ['dim', '337 MB']],
           [['dim', 'pi 0.74.0'], ['dim', '419 ms'], ['dim', '201 MB'], ['dim', '140 MB']],
+          [['dim', 'Copilot CLI 1.0.129'], ['dim', '461 ms'], ['dim', '325 MB'], ['dim', '192 MB']],
+          [['dim', 'OpenCode 1.19.5'], ['dim', '2,824 ms'], ['dim', '885 MB'], ['dim', '361 MB']],
         ],
         align: 'lrrr',
       },
