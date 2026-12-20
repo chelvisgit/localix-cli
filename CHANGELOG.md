@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.11.0
+
 - **Sign in from the editor's own screens.** Over ACP, an API key for any provider llx knows is
   asked in the client's form (`<provider>:key`, `elicitation/create`), and a client that opens
   links gets the ChatGPT or OpenRouter sign-in's address to open where the person is, with
@@ -12,7 +14,6 @@
   official v1 and v2 schemas with flowapi; the sign-in methods, the elicitations and
   `session/options` are built on them, and the schemas the wire tests check against are the same
   files.
-
 - **A fresh model catalog.** The built-in catalog is models.dev's of 2026-12-19: each popular
   provider's newest models llx can work with, the ones of a month ago that newer ones replaced
   left to the hourly refresh.
@@ -30,9 +31,9 @@
   marketplace entry and the npm package say it. The README now opens with what llx costs to
   start and to keep, beside other agents, what each more agent costs, and how it reviews pull
   and merge requests in CI.
-- **Two benchmarks of weight.** `benchmark/footprint.py` starts each agent in a pseudo-terminal
+- **Two benchmarks of weight.** `benchmark/weight/footprint.py` starts each agent in a pseudo-terminal
   and measures when typing shows, the memory its start left running and its size on disk;
-  `benchmark/agents_memory.py` measures what each more agent adds to llx, with a stand-in model
+  `benchmark/weight/agents_memory.py` measures what each more agent adds to llx, with a stand-in model
   and no key.
 - **A monitor's check keeps all it printed.** A check whose exit was noticed only once its
   interval had passed lost the lines it wrote that were not read yet; all of them are now
