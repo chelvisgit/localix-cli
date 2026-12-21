@@ -6,7 +6,7 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Seek, Write};
 use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
@@ -166,10 +166,27 @@ pub(super) fn list(dir: &Path, filter: Option<&Path>) -> Result {
     Ok(json!({"sessions":sessions}))
 }
 
+/// `at` as the RFC 3339 timestamp the session list carries, in UTC. Hand-rolled so the binary
+/// carries no date library for this one string: the fraction of the second with its last zeroes
+/// dropped, and `Z` for the zero offset.
 fn timestamp(at: SystemTime) -> Option<String> {
-    time::OffsetDateTime::from(at)
-        .format(&time::format_description::well_known::Rfc3339)
-        .ok()
+    let since = at.duration_since(UNIX_EPOCH).ok()?;
+    let secs = since.as_secs();
+    let (year, month, day) = crate::context::civil(secs / 86_400);
+    let clock = secs % 86_400;
+    let nanos = since.subsec_nanos();
+    let digits = format!("{nanos:09}");
+    let fraction = if nanos == 0 {
+        String::new()
+    } else {
+        format!(".{}", digits.trim_end_matches('0'))
+    };
+    Some(format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}{fraction}Z",
+        clock / 3600,
+        clock / 60 % 60,
+        clock % 60
+    ))
 }
 
 fn path(dir: &Path, id: &str) -> PathBuf {
@@ -226,3 +243,7 @@ fn append(file: &mut File, entry: &Value) -> io::Result<()> {
     bytes.push(b'\n');
     file.write_all(&bytes)
 }
+
+#[cfg(test)]
+#[path = "history_tests.rs"]
+mod tests;
