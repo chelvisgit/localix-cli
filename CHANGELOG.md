@@ -16,8 +16,9 @@
   Updated `SKILL.md`, `.claude-plugin/marketplace.json`, `README.md`, `docs/agents.md`, and the
   site to remove the single-run task benchmark, disclose `~typesafe/jev-latest` on OpenRouter and
   the Linux read-only command sandbox, and lead with the Claude Code plugin workflow.
-- **One fewer dependency.** The session list writes its `updatedAt` timestamps directly, so the
-  binary no longer carries the `time` crate and the crates it pulled in.
+- **One fewer direct dependency.** The session list writes its `updatedAt` timestamps directly, so
+  the server no longer depends on the `time` crate; other crates still pull it in, but nothing
+  formats dates with it any more.
 
 ## 0.11.1
 
