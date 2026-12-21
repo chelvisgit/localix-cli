@@ -138,6 +138,9 @@ pub struct Total {
     pub output_tokens: u64,
     /// US dollars.
     pub cost: f64,
+    /// The rate the session's last model turn answered at, in whole tokens per second; none
+    /// until a turn with output and timing came, and after a restore.
+    pub rate: Option<u64>,
 }
 
 /// How a call ended, as the interface shows it.

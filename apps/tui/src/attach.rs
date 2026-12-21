@@ -4,6 +4,8 @@
 //! path (`@`), and the agent reads it.
 
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
+use std::time::Duration;
 
 /// A file named in what the person typed or dropped in.
 #[derive(Debug, Clone, PartialEq)]
@@ -106,9 +108,103 @@ pub(crate) fn clipboard(dir: &Path) -> Result<PathBuf, String> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub(crate) fn clipboard(_: &Path) -> Result<PathBuf, String> {
     Err("pasting a picture is not supported here yet: drag the file in instead".into())
+}
+
+/// How long a clipboard tool may take to list its types, and to hand over a picture (R10).
+#[cfg(target_os = "linux")]
+const LISTED: Duration = Duration::from_secs(2);
+#[cfg(target_os = "linux")]
+const PICTURE: Duration = Duration::from_secs(5);
+
+/// The clipboard's picture on Linux, saved under `dir`; why not when there is none. The Wayland
+/// compositor's picture first (`wl-paste`), then X11's (`xclip`): the tool's names are given so
+/// a test can put fake ones in their place.
+#[cfg(target_os = "linux")]
+pub(crate) fn clipboard(dir: &Path) -> Result<PathBuf, String> {
+    clipboard_with(dir, "wl-paste", "xclip")
+}
+
+#[cfg(target_os = "linux")]
+fn clipboard_with(dir: &Path, wl_paste: &str, xclip: &str) -> Result<PathBuf, String> {
+    if let Some(path) = wayland_picture(dir, wl_paste) {
+        return Ok(path);
+    }
+    x11_picture(dir, xclip).ok_or_else(|| "the clipboard holds no picture".into())
+}
+
+/// The picture `wl_paste` holds: its types listed, the first the model takes read from it.
+#[cfg(target_os = "linux")]
+fn wayland_picture(dir: &Path, wl_paste: &str) -> Option<PathBuf> {
+    let listed = super::within::within(command(wl_paste, &["--list-types"]), LISTED)?;
+    let (mime, ext) = pick_image_type(&String::from_utf8_lossy(&listed))?;
+    let bytes = super::within::within(
+        command(wl_paste, &["--type", mime, "--no-newline"]),
+        PICTURE,
+    )?;
+    save(dir, &bytes, ext)
+}
+
+/// The picture `xclip`'s clipboard holds, its types listed and the first the model takes read.
+#[cfg(target_os = "linux")]
+fn x11_picture(dir: &Path, xclip: &str) -> Option<PathBuf> {
+    let listed = super::within::within(
+        command(xclip, &["-selection", "clipboard", "-t", "TARGETS", "-o"]),
+        LISTED,
+    )?;
+    let (mime, ext) = pick_image_type(&String::from_utf8_lossy(&listed))?;
+    let bytes = super::within::within(
+        command(xclip, &["-selection", "clipboard", "-t", mime, "-o"]),
+        PICTURE,
+    )?;
+    save(dir, &bytes, ext)
+}
+
+#[cfg(target_os = "linux")]
+fn command(tool: &str, args: &[&str]) -> std::process::Command {
+    let mut command = std::process::Command::new(tool);
+    command.args(args);
+    command
+}
+
+/// The first picture the model takes that the clipboard lists, as its media type and file
+/// extension: PNG before JPEG before WebP before GIF, each type's parameters dropped and its
+/// case set aside.
+#[cfg(target_os = "linux")]
+fn pick_image_type(listed: &str) -> Option<(&'static str, &'static str)> {
+    const PICTURES: &[(&str, &str)] = &[
+        ("image/png", "png"),
+        ("image/jpeg", "jpg"),
+        ("image/webp", "webp"),
+        ("image/gif", "gif"),
+    ];
+    let base = |line: &str| {
+        line.split(';')
+            .next()
+            .unwrap_or(line)
+            .trim()
+            .to_ascii_lowercase()
+    };
+    PICTURES
+        .iter()
+        .find(|&&(mime, _)| listed.lines().map(base).any(|line| line == mime))
+        .copied()
+}
+
+/// The clipboard's bytes saved under `dir` as `pasted-<stamp>.<ext>`; nothing when they are no
+/// bytes at all (the tool answered well with an empty clipboard).
+#[cfg(target_os = "linux")]
+fn save(dir: &Path, bytes: &[u8], ext: &str) -> Option<PathBuf> {
+    if bytes.is_empty() {
+        return None;
+    }
+    let path = dir.join(format!("pasted-{}.{ext}", super::time::now_ms()));
+    std::fs::create_dir_all(dir)
+        .ok()
+        .and_then(|()| std::fs::write(&path, bytes).ok())?;
+    Some(path)
 }
 
 #[cfg(test)]

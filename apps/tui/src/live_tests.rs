@@ -61,6 +61,7 @@ fn what_the_session_spent_sits_at_the_right_of_the_footer_once_it_spent() {
         cached_tokens: 21_000,
         output_tokens: 1_200,
         cost: 0.042,
+        rate: None,
     };
     app.event(Event::Total(total), now);
     assert_eq!(
@@ -71,6 +72,20 @@ fn what_the_session_spent_sits_at_the_right_of_the_footer_once_it_spent() {
         footer(&app).chars().count(),
         80,
         "it ends at the terminal's edge"
+    );
+    // The rate the last turn answered at, beside the money.
+    app.width = 100;
+    app.event(
+        Event::Total(protocol::Total {
+            rate: Some(45),
+            ..total
+        }),
+        now,
+    );
+    assert!(
+        footer(&app).ends_with("24.1k in · 87% cached · 1.2k out · $0.042 · 45 tok/s"),
+        "{}",
+        footer(&app)
     );
     // A narrow terminal keeps the footer's own words.
     app.width = 50;

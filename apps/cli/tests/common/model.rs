@@ -323,6 +323,7 @@ fn answer(stream: TcpStream, shared: &Mutex<Shared>) {
     {
         usage.remove("cost");
     }
+    pause();
     if let Some((first, file, rest)) = held {
         return respond_held(stream, &body, [&first, &rest], &file);
     }
@@ -462,6 +463,17 @@ fn completion(message: &Value, n: usize, request: &Value) -> Value {
     let model = request["model"].as_str().unwrap_or("test/model");
     json!({"id": format!("c{n}"), "model": model, "choices": [{"index": 0, "message": message}],
         "usage": {"prompt_tokens": 1000, "completion_tokens": 20, "cost": 0.0001}})
+}
+
+/// Stands in for the time a real model takes to answer: the client times each turn in whole
+/// milliseconds, so an answer given at once would measure 0 ms, and the rate the turn shows
+/// would be none.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test stands in for the time a real model takes to answer"
+)]
+fn pause() {
+    std::thread::sleep(Duration::from_millis(5));
 }
 
 /// `/systemone`'s answer: every question asked gets `choice`, with `probabilities`.

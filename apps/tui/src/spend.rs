@@ -1,6 +1,7 @@
 //! What the session spent, at the right of the footer: `24.1k in · 87% cached · 1.2k out ·
-//! $0.042`. It shows once something was spent; the part from the cache once there is one; the
-//! money once there is any (a subscription bills none per token).
+//! $0.042 · 45 tok/s`. It shows once something was spent; the part from the cache once there is
+//! one; the money once there is any (a subscription bills none per token); the rate the last
+//! turn answered at once a turn with tokens and timing came.
 
 use protocol::Total;
 
@@ -19,6 +20,9 @@ pub(super) fn spent(total: &Total) -> String {
     parts.push(format!("{} out", tokens(total.output_tokens)));
     if total.cost > 0.0 {
         parts.push(dollars(total.cost));
+    }
+    if let Some(rate) = total.rate {
+        parts.push(format!("{rate} tok/s"));
     }
     parts.join(" · ")
 }

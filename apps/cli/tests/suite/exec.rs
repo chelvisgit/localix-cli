@@ -415,6 +415,13 @@ fn steady(text: &str) -> String {
         if duration {
             out.push_str("N.Ns");
             at += digits + 3;
+        } else if digits > 0
+            && (at == 0 || !chars[at - 1].is_ascii_alphanumeric())
+            && chars[at + digits..].starts_with(&[' ', 't', 'o', 'k', '/', 's'])
+        {
+            // The rate a turn answered at: a wall-clock number like the durations above.
+            out.push_str("N tok/s");
+            at += digits + 6;
         } else if chars[at..].starts_with(&['s', 'e', 's', 's', 'i', 'o', 'n', ' ', ' ']) {
             out.push_str("session  <id>");
             at += 9;
@@ -456,21 +463,21 @@ fn traced(env: &[(&str, &str)]) -> String {
 fn the_trace_on_stderr_shows_each_call_each_turn_and_how_the_task_ended() {
     insta::assert_snapshot!(traced(&[]), @"
     llx: reading additional input from stdin (</dev/null to skip it)
-      · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns
+      · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns · N tok/s
     • Ran echo hi
       └ hi
-      · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns
+      · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns · N tok/s
 
     • Ran echo oops; exit 3
       └ oops
         Exit code: 3
-      · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns
+      · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns · N tok/s
 
     • Ran sleep 10
       └ Stopped: by the person (the command and everything it started were killed)
 
     ─ Ran out after N.Ns · 3 turns · $0.0003 ───────────────────────────────────────────────────────────
-    agent    anthropic/claude-haiku-5.5 · 3,000 in · 60 out · $0.0003 · N.Ns
+    agent    anthropic/claude-haiku-5.5 · 3,000 in · 60 out · $0.0003 · N.Ns · N tok/s
     session  <id>
     ■ the budget ran out ($0.00025; raise it with --budget)
     ");
@@ -481,21 +488,21 @@ fn the_trace_is_coloured_where_colour_is_forced() {
     let trace = traced(&[("CLICOLOR_FORCE", "1")]).replace('\x1b', "␛");
     insta::assert_snapshot!(trace, @"
     llx: reading additional input from stdin (</dev/null to skip it)
-    ␛[2m  · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns␛[0m
+    ␛[2m  · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns · N tok/s␛[0m
     ␛[32m• ␛[0m␛[1mRan␛[0m echo hi
     ␛[2m  └ ␛[0m␛[2mhi␛[0m
-    ␛[2m  · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns␛[0m
+    ␛[2m  · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns · N tok/s␛[0m
 
     ␛[31m• ␛[0m␛[1mRan␛[0m echo oops; exit 3
     ␛[2m  └ ␛[0m␛[2moops␛[0m
     ␛[2m    ␛[0m␛[31mExit code: 3␛[0m
-    ␛[2m  · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns␛[0m
+    ␛[2m  · anthropic/claude-haiku-5.5 · 1,000 in · 20 out · $0.0001 · N.Ns · N tok/s␛[0m
 
     ␛[31m• ␛[0m␛[1mRan␛[0m sleep 10
     ␛[2m  └ ␛[0m␛[31mStopped: by the person (the command and everything it started were killed)␛[0m
 
     ␛[2m─ Ran out after N.Ns · 3 turns · $0.0003 ───────────────────────────────────────────────────────────␛[0m
-    ␛[2magent    anthropic/claude-haiku-5.5 · 3,000 in · 60 out · $0.0003 · N.Ns␛[0m
+    ␛[2magent    anthropic/claude-haiku-5.5 · 3,000 in · 60 out · $0.0003 · N.Ns · N tok/s␛[0m
     ␛[2msession  <id>␛[0m
     ␛[31m■ ␛[0m␛[31mthe␛[0m␛[31m ␛[0m␛[31mbudget␛[0m␛[31m ␛[0m␛[31mran␛[0m␛[31m ␛[0m␛[31mout␛[0m␛[31m ␛[0m␛[31m($0.00025;␛[0m␛[31m ␛[0m␛[31mraise␛[0m␛[31m ␛[0m␛[31mit␛[0m␛[31m ␛[0m␛[31mwith␛[0m␛[31m ␛[0m␛[31m--budget)␛[0m
     ");

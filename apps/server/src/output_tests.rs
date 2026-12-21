@@ -258,7 +258,7 @@ fn a_task_keeps_what_it_did_each_call_and_turn_with_its_time() {
     assert!(step("bash").failed, "{steps:?}");
     assert!(step("bash").detail.starts_with("Running"), "{steps:?}");
     assert_eq!(step("model").ms, 1200);
-    assert_eq!(step("model").detail, "900 in · 40 out");
+    assert_eq!(step("model").detail, "900 in · 40 out · 33 tok/s");
     assert!(output.take_steps().is_empty(), "taken once");
 }
 
@@ -373,7 +373,10 @@ fn with_v_a_session_shows_each_turn_as_a_note() {
     // The interface is told the line itself, to draw as it draws a note: never the trace's rows,
     // which carry stderr's colour.
     assert!(lock(&told).is_empty());
-    assert_eq!(notes, ["  · m/x · 12,345 in · 67 out · $0.0123 · 1.5s"]);
+    assert_eq!(
+        notes,
+        ["  · m/x · 12,345 in · 67 out · $0.0123 · 1.5s · 44 tok/s"]
+    );
 }
 
 /// The interface is sent the task's answer as it ends, unless the answer was already shown, as

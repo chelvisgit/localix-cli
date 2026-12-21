@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Pictures paste on Linux too.** Ctrl+V attaches the clipboard's picture wherever it is:
+  `wl-paste` on Wayland, `xclip` on X11, the first PNG, JPEG, WebP or GIF the clipboard holds,
+  kept under `~/.llx/pasted` and sent to the model as it is on macOS.
+- **Each model turn says the rate it answered at.** The `-v` trace line, the `agent` summary and
+  the turn's step now end with the completion's rate, `· 45 tok/s` (output tokens over the
+  turn's time, whole); a turn with no tokens or no timing says none. The session interface shows
+  the session's latest rate at the right of its footer, beside the spend
+  (`24.1k in · 87% cached · 1.2k out · $0.042 · 45 tok/s`).
 - **Claude Code plugin and packaging tightened.** Narrowed `skills/llx/SKILL.md` `allowed-tools`
   to local diagnostic checks (`--help`, `doctor`, `decide --check`) so calls that send code or
   text to a model (`llx exec`, `llx decide`) go through Claude Code's normal permission prompt.

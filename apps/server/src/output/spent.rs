@@ -39,6 +39,7 @@ impl Output {
                 cached_tokens: total.cached_tokens,
                 output_tokens: total.output_tokens,
                 cost: total.cost,
+                rate: *lock(&self.rate),
             }));
         }
     }

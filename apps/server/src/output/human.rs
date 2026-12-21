@@ -9,8 +9,9 @@ use super::Summary;
 
 /// One model turn, for `-v`.
 pub(crate) fn turn(usage: &Usage) -> String {
+    let rate = suffix(usage.output_tokens, usage.millis);
     format!(
-        "  · {} · {} in · {} out · ${:.4} · {:.1}s",
+        "  · {} · {} in · {} out · ${:.4} · {:.1}s{rate}",
         usage.model,
         thousands(usage.input_tokens),
         thousands(usage.output_tokens),
@@ -27,18 +28,38 @@ pub(crate) fn spend(summary: &Summary) -> String {
     if agent.calls > 0 {
         let _ = writeln!(
             out,
-            "agent    {} · {} · {} out · ${:.4} · {:.1}s",
+            "agent    {} · {} · {} out · ${:.4} · {:.1}s{}",
             agent.model,
             tokens_in(agent.input_tokens, agent.cached_tokens),
             thousands(agent.output_tokens),
             agent.cost,
-            seconds(agent.millis)
+            seconds(agent.millis),
+            suffix(agent.output_tokens, agent.millis)
         );
     }
     if !summary.session.is_empty() {
         let _ = writeln!(out, "session  {}", summary.session);
     }
     out
+}
+
+/// The rate a completion answered at, in whole tokens per second, or none when there are no
+/// output tokens or no timing to divide by: a cancelled call says no rate.
+pub(crate) fn rate(output_tokens: u64, millis: u64) -> Option<u64> {
+    if output_tokens == 0 || millis == 0 {
+        return None;
+    }
+    output_tokens
+        .checked_mul(1000)
+        .map(|tokens| tokens / millis)
+}
+
+/// The rate a completion answered at, as ` · 45 tok/s`, or nothing when there is no rate.
+pub(crate) fn suffix(output_tokens: u64, millis: u64) -> String {
+    match rate(output_tokens, millis) {
+        Some(tokens) => format!(" · {tokens} tok/s"),
+        None => String::new(),
+    }
 }
 
 /// What goes to stdout and what to stderr at the end: the answer alone on stdout, or with

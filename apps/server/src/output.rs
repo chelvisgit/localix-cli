@@ -92,6 +92,9 @@ pub(crate) struct Output {
     done: Mutex<Vec<(String, contracts::history::Step)>>,
     /// What the session spent in all (`spent.rs`).
     total: Mutex<contracts::history::Spent>,
+    /// The rate the session's last model turn answered at, in whole tokens per second, told with
+    /// each total (`spent.rs`): none until a turn with tokens and timing came.
+    rate: Mutex<Option<u64>>,
     /// Each model stream's last request, to tell a prompt cache's miss (`crate::spend`).
     streams: Mutex<crate::spend::Streams>,
     /// `LLX_RECORD`'s directory: each event of the run kept whole (`record.rs`).
@@ -176,6 +179,7 @@ impl Output {
             trace: None,
             answer: None,
             total: Mutex::default(),
+            rate: Mutex::default(),
             streams: Mutex::default(),
             record: record::dir(),
             runner: Runner::Plain,

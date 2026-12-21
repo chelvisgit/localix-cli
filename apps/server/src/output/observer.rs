@@ -148,6 +148,7 @@ impl Output {
         let begun = crate::clock::now_ms().saturating_sub(usage.millis);
         let miss = lock(&self.streams).request(agent, &usage.model, (begun, usage.millis), &spent);
         let mut detail = format!("{} in · {} out", usage.input_tokens, usage.output_tokens);
+        detail.push_str(&human::suffix(usage.output_tokens, usage.millis));
         if let Some(miss) = &miss {
             let _ = write!(detail, " · cache missed: {}", miss.cause.words());
         }
@@ -174,6 +175,8 @@ impl Output {
                 "ms": usage.millis,
             })
         });
+        // The rate the interface shows beside the spend: this turn's, whole tokens per second.
+        *lock(&self.rate) = human::rate(usage.output_tokens, usage.millis);
         self.spend(spent);
         // A new conversation's first request is no news.
         miss.filter(|miss| miss.cause != crate::spend::Cause::Cold)

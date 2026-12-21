@@ -83,3 +83,16 @@ fn a_new_session_says_nothing_until_it_spends() {
     output.spent_before(&Session::default());
     assert!(totals(&frames).is_empty());
 }
+
+#[test]
+fn the_totals_tell_the_rate_the_last_turn_answered_at() {
+    let (ui, frames) = fake_ui();
+    let output = quiet().in_ui(Some(ui.for_lane("s1")));
+    output.turn(&Usage {
+        output_tokens: 39,
+        millis: 1_500,
+        ..Usage::default()
+    });
+    let totals = totals(&frames);
+    assert_eq!(totals.last().and_then(|total| total.rate), Some(26));
+}
